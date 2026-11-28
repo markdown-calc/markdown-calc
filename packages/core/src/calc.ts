@@ -82,7 +82,8 @@ export interface CellFormula {
 
 export function parseAttrs(s: string): Record<string, string> {
   const attrs: Record<string, string> = {};
-  for (const m of s.matchAll(/([\w-]+)\s*=\s*("([^"]*)"|'([^']*)'|[^\s"']+)/g)) {
+  // Values: "quoted", 'quoted', [bracketed names, may contain spaces], or a bare word.
+  for (const m of s.matchAll(/([\w-]+)\s*=\s*("([^"]*)"|'([^']*)'|(?:\[[^\]]*\]|[^\s"'[])+)/g)) {
     attrs[m[1]!.toLowerCase()] = m[3] ?? m[4] ?? m[2]!;
   }
   return attrs;
@@ -375,6 +376,18 @@ export function evaluateTable(
       cellFormulas.set(key(t.r1, t.c1), { expr: s.expr, fmt: s.fmt, line: s.line, src: s.src });
     }
     if (hasRange(s.expr)) for (let r = t.r1; r <= t.r2!; r++) summaryRows.add(r);
+  }
+  // Rows derived from summary rows (e.g. `D6 = D5 / B5`, an average from totals) are summary rows too.
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const s of statements) {
+      const t = s.target;
+      if (t.r1 === undefined || summaryRows.has(t.r1)) continue;
+      if (cellRows(s.expr).some((r) => summaryRows.has(r))) {
+        for (let r = t.r1; r <= t.r2!; r++) summaryRows.add(r);
+        changed = true;
+      }
+    }
   }
   const dataRows: number[] = [];
   for (let r = 1; r < rows.length; r++) if (!summaryRows.has(r)) dataRows.push(r);
@@ -862,6 +875,28 @@ export function evaluateTable(
     formulaLine: f.line,
   }));
   return { rows, changedRows, summaryRows, dec, hoisted, cellFormulas: cellFormulaInfo, diagnostics };
+}
+
+/** Rows of the fixed cell references (`B5`, `B2:B4`) in an expression. */
+function cellRows(n: Node): number[] {
+  switch (n.t) {
+    case 'cell':
+      return [n.row];
+    case 'range': {
+      const out: number[] = [];
+      for (let r = n.r1; r <= n.r2; r++) out.push(r);
+      return out;
+    }
+    case 'unary':
+    case 'pct':
+      return cellRows(n.e);
+    case 'bin':
+      return [...cellRows(n.l), ...cellRows(n.r)];
+    case 'call':
+      return n.args.flatMap(cellRows);
+    default:
+      return [];
+  }
 }
 
 function compare(l: Val, r: Val, op: string): boolean {

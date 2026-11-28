@@ -145,7 +145,8 @@ formulas; otherwise the later statement wins.
 
 A body row is a **summary row** if a cell or range formula targeting it refers to a range
 spanning more than one row, for example `D5 = SUM(D2:D4)`, `B5 = AVERAGE(B:B)` or
-`B5:D5 = SUM(@:@)`. All other body rows are
+`B5:D5 = SUM(@:@)`. A row whose formula refers to a cell in a summary row is a summary row
+too (`D6 = D5 / B5`, an average computed from the totals). All other body rows are
 **data rows**. (A formula over a single row, such as `F3 = SUM(B3:E3)`, does not make a summary
 row.)
 
@@ -205,6 +206,36 @@ C = B * 2
 B4 = SUM(B:B)
 C4 = SUM(C:C)
 B5 = AVERAGE(B:B)
+-->
+````````````````````````````````
+
+A row computed from the totals is a summary row as well, so `SUM(D:D)` does not include it:
+
+```````````````````````````````` example
+| Project | Hours | Rate | Billed |
+|---|---|---|---|
+| A | 10 | 95 | |
+| B | 30 | 110 | |
+| Total | | | |
+| Per hour | | | |
+<!-- calc
+D = B * C
+B4 = SUM(B:B)
+D4 = SUM(D:D)
+D5 = D4 / B4
+-->
+.
+| Project | Hours | Rate | Billed |
+|---|---|---|---|
+| A | 10 | 95 | 950 |
+| B | 30 | 110 | 3300 |
+| Total | 40 | | 4250 |
+| Per hour | | | 106.25 |
+<!-- calc
+D = B * C
+B4 = SUM(B:B)
+D4 = SUM(D:D)
+D5 = D4 / B4
 -->
 ````````````````````````````````
 
