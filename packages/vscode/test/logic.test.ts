@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { processMarkdown } from 'mdcalc';
-import { cellIndexAt, formulaAt, minimalEdit } from '../src/logic.ts';
+import { cellIndexAt, cellSpans, formulaAt, gridFor, minimalEdit } from '../src/logic.ts';
 
 function apply(text: string, e: ReturnType<typeof minimalEdit>): string {
   return e ? text.slice(0, e.start) + e.text + text.slice(e.end) : text;
@@ -57,4 +57,84 @@ test('formulaAt maps a position to its formula', () => {
   assert.equal(hit?.ref, 'B2');
   assert.equal(hit?.formula, 'B = A * 2');
   assert.equal(formulaAt(res.formulaCells, 2, lines[2]!, 2), undefined);
+});
+
+const NB = ' ';
+const show = (s: string) => s.replaceAll(NB, '·');
+
+test('cellSpans finds the text between pipes', () => {
+  assert.deepEqual(cellSpans('| ab | c |'), [
+    { start: 1, end: 5 },
+    { start: 6, end: 9 },
+  ]);
+  assert.deepEqual(cellSpans('ab | c'), [
+    { start: 0, end: 3 },
+    { start: 4, end: 6 },
+  ]);
+  assert.deepEqual(cellSpans('| a\\|b | c |').length, 2);
+});
+
+test('gridFor numbers rows and centres column letters on the blank line above', () => {
+  const src = [
+    'Intro',
+    '',
+    '| Item   | Qty | Total |',
+    '|--------|----:|------:|',
+    '| Coffee |   3 |       |',
+    '| Bun    |   2 |       |',
+    '| Sum    |     |       |',
+    '<!-- calc',
+    'C = B * 2',
+    'C4 = SUM(C:C)',
+    '-->',
+    '',
+  ].join('\n');
+  const res = processMarkdown(src);
+  const table = res.tables[0]!;
+  assert.equal(table.hasCalc, true);
+  const grid = gridFor(table, src.split('\n'));
+  assert.deepEqual(
+    grid.rows.map((r) => [r.line, show(r.text), r.summary]),
+    [
+      [2, '1·', false],
+      [3, '··', false],
+      [4, '2·', false],
+      [5, '3·', false],
+      [6, '4·', true],
+    ],
+  );
+  // Gutter (2) + letters centred over "| Item   | Qty | Total |".
+  assert.equal(show(grid.columns.above!.text), '··' + '····A' + '·······B' + '······C');
+  assert.equal(grid.columns.above!.line, 1);
+  assert.equal(grid.columns.delimiter, undefined);
+  const header = src.split('\n')[2]!;
+  const lettersLine = grid.columns.above!.text.slice(2);
+  for (const [letter, name] of [['A', 'Item'], ['B', 'Qty'], ['C', 'Total']] as const) {
+    const cellStart = header.lastIndexOf('|', header.indexOf(name));
+    const cellEnd = header.indexOf('|', header.indexOf(name));
+    const pos = lettersLine.indexOf(letter);
+    assert.ok(pos > cellStart && pos < cellEnd, `${letter} at ${pos} not inside ${cellStart}..${cellEnd}`);
+  }
+});
+
+test('gridFor falls back to the delimiter row without a blank line above', () => {
+  const src = '# Title\n| a | bb |\n|---|---:|\n| 1 | |\n<!-- calc: B = A -->\n';
+  const res = processMarkdown(src);
+  const grid = gridFor(res.tables[0]!, src.split('\n'));
+  assert.equal(grid.columns.above, undefined);
+  assert.deepEqual(grid.columns.delimiter, [
+    { line: 2, character: 2, letter: 'A' },
+    { line: 2, character: 6, letter: 'B' },
+  ]);
+  const delim = src.split('\n')[2]!;
+  assert.equal(delim[2], '-');
+  assert.equal(delim[6], '-');
+});
+
+test('row labels are padded to the widest row number', () => {
+  const body = Array.from({ length: 10 }, (_, i) => `| ${i} | |`);
+  const src = ['', '| a | b |', '|---|---|', ...body, '<!-- calc: B = A -->', ''].join('\n');
+  const grid = gridFor(processMarkdown(src).tables[0]!, src.split('\n'));
+  assert.equal(show(grid.rows[0]!.text), '·1·');
+  assert.equal(show(grid.rows.at(-1)!.text), '11·');
 });

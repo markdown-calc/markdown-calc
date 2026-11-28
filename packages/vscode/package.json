@@ -36,12 +36,21 @@
         "command": "mdcalc.recalculate",
         "title": "Recalculate Tables and Charts",
         "category": "mdcalc"
+      },
+      {
+        "command": "mdcalc.toggleGrid",
+        "title": "Toggle Formula Grid",
+        "category": "mdcalc"
       }
     ],
     "menus": {
       "commandPalette": [
         {
           "command": "mdcalc.recalculate",
+          "when": "editorLangId == markdown"
+        },
+        {
+          "command": "mdcalc.toggleGrid",
           "when": "editorLangId == markdown"
         }
       ],
@@ -79,6 +88,11 @@
           "type": "boolean",
           "default": true,
           "description": "Show a Recalculate action above calc blocks and chart directives."
+        },
+        "mdcalc.grid": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show spreadsheet row numbers to the left of and column letters (A, B, C, …) above tables that have a calc block. Letters use the blank line above the table, or the delimiter row if there is none."
         }
       }
     }

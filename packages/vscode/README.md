@@ -25,6 +25,20 @@ D4 = SUM(D:D)
 
 - **Recalculate on save** (or run **mdcalc: Recalculate Tables and Charts** from the command
   palette or the editor context menu).
+- **Formula grid**: tables with a calc block show spreadsheet row numbers on the left and
+  column letters (A, B, C, …) above, so you can see at a glance that the bun's total is `D3`.
+  Summary rows have bold numbers. The letters use the blank line above the table, or the
+  delimiter row (`|---|`) if there is no blank line. The grid is drawn by the editor only;
+  nothing is written to the file.
+
+  ```
+            A        B      C       D
+    1 | Item      | Qty | Price | Total |
+      |-----------|----:|------:|------:|
+    2 | Coffee    |   3 |  4.50 | 13.50 |
+    3 | Bun       |   2 |  3.00 |  6.00 |
+    4 | **Sum**   |   5 |       | 19.50 |
+  ```
 - **Hover** over a computed cell to see the formula that produced it.
 - **Problems panel** shows formula errors while you type (`#DIV/0!`, unknown columns, syntax
   errors) with line numbers.
@@ -42,6 +56,7 @@ D4 = SUM(D:D)
 | `mdcalc.decimal` | `"."` | Decimal separator when a table does not set it (`decimal=,` in the calc block or `mdcalc: { decimal: "," }` in front matter) and its numbers do not reveal it. |
 | `mdcalc.diagnostics` | `true` | Show formula errors in the Problems panel. |
 | `mdcalc.codeLens` | `true` | Show the code lens above calc blocks and charts. |
+| `mdcalc.grid` | `true` | Show the formula grid (row numbers and column letters). **mdcalc: Toggle Formula Grid** switches it on and off. |
 
 ## Syntax
 

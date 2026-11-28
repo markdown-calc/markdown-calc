@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { processMarkdown, type DecimalSep, type Result } from 'mdcalc';
-import { formulaAt, minimalEdit } from './logic.ts';
+import { formulaAt, gridFor, minimalEdit } from './logic.ts';
 
 const SOURCE = 'mdcalc';
 
@@ -11,6 +11,7 @@ function config() {
     decimal: c.get<DecimalSep>('decimal', '.'),
     diagnostics: c.get<boolean>('diagnostics', true),
     codeLens: c.get<boolean>('codeLens', true),
+    grid: c.get<boolean>('grid', true),
   };
 }
 
@@ -45,6 +46,66 @@ export function activate(context: vscode.ExtensionContext): void {
   const timers = new Map<string, ReturnType<typeof setTimeout>>();
   context.subscriptions.push(diagnostics, lensChanged);
 
+  // Formula grid: row numbers left of and column letters above tables that have a calc block.
+  const gridColor = new vscode.ThemeColor('editorLineNumber.foreground');
+  const rowDeco = vscode.window.createTextEditorDecorationType({
+    before: { color: gridColor },
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  const summaryRowDeco = vscode.window.createTextEditorDecorationType({
+    before: { color: gridColor, fontWeight: 'bold' },
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  const lettersDeco = vscode.window.createTextEditorDecorationType({
+    before: { color: gridColor },
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  // Fallback over the delimiter row: hide one dash per letter and draw the letter in its place.
+  const delimiterLetterDeco = vscode.window.createTextEditorDecorationType({
+    color: 'transparent',
+    rangeBehavior: vscode.DecorationRangeBehavior.ClosedClosed,
+  });
+  context.subscriptions.push(rowDeco, summaryRowDeco, lettersDeco, delimiterLetterDeco);
+
+  const before = (line: number, character: number, contentText: string, margin?: string): vscode.DecorationOptions => ({
+    range: new vscode.Range(line, character, line, character),
+    renderOptions: { before: margin ? { contentText, margin } : { contentText } },
+  });
+
+  const updateGrid = (editor: vscode.TextEditor) => {
+    const doc = editor.document;
+    const rows: vscode.DecorationOptions[] = [];
+    const summaryRows: vscode.DecorationOptions[] = [];
+    const letters: vscode.DecorationOptions[] = [];
+    const delimiterLetters: vscode.DecorationOptions[] = [];
+    if (isMarkdown(doc) && config().grid) {
+      const result = analyzer.analyze(doc);
+      const lines = doc.getText().split(/\r?\n/);
+      for (const table of result.tables) {
+        if (!table.hasCalc) continue;
+        const grid = gridFor(table, lines);
+        for (const r of grid.rows) (r.summary ? summaryRows : rows).push(before(r.line, 0, r.text));
+        if (grid.columns.above) letters.push(before(grid.columns.above.line, 0, grid.columns.above.text));
+        for (const d of grid.columns.delimiter ?? []) {
+          delimiterLetters.push({
+            range: new vscode.Range(d.line, d.character, d.line, d.character + d.letter.length),
+            renderOptions: { before: { contentText: d.letter, color: gridColor, margin: `0 -${d.letter.length}ch 0 0` } },
+          });
+        }
+      }
+    }
+    editor.setDecorations(rowDeco, rows);
+    editor.setDecorations(summaryRowDeco, summaryRows);
+    editor.setDecorations(lettersDeco, letters);
+    editor.setDecorations(delimiterLetterDeco, delimiterLetters);
+  };
+
+  const updateVisibleGrids = (doc?: vscode.TextDocument) => {
+    for (const editor of vscode.window.visibleTextEditors) {
+      if (!doc || editor.document === doc) updateGrid(editor);
+    }
+  };
+
   const updateDiagnostics = (doc: vscode.TextDocument) => {
     if (!isMarkdown(doc)) return;
     if (!config().diagnostics) {
@@ -77,6 +138,7 @@ export function activate(context: vscode.ExtensionContext): void {
       setTimeout(() => {
         timers.delete(key);
         updateDiagnostics(doc);
+        updateVisibleGrids(doc);
       }, 300),
     );
   };
@@ -100,6 +162,11 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     vscode.commands.registerCommand('mdcalc.recalculate', () => recalculate(vscode.window.activeTextEditor)),
+    vscode.commands.registerCommand('mdcalc.toggleGrid', async () => {
+      const c = vscode.workspace.getConfiguration('mdcalc');
+      await c.update('grid', !c.get<boolean>('grid', true), vscode.ConfigurationTarget.Global);
+    }),
+    vscode.window.onDidChangeVisibleTextEditors((editors) => editors.forEach(updateGrid)),
 
     vscode.workspace.onWillSaveTextDocument((e) => {
       if (!isMarkdown(e.document) || !config().recalculateOnSave) return;
@@ -117,6 +184,7 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (!e.affectsConfiguration('mdcalc')) return;
       vscode.workspace.textDocuments.forEach(updateDiagnostics);
+      updateVisibleGrids();
       lensChanged.fire();
     }),
 
@@ -154,6 +222,7 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 
   vscode.workspace.textDocuments.forEach(updateDiagnostics);
+  updateVisibleGrids();
 }
 
 export function deactivate(): void {}

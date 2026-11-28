@@ -120,8 +120,9 @@ on every run. See [SPEC.md §7](SPEC.md#7-charts) for all attributes.
 ## VS Code
 
 The extension in [packages/vscode](packages/vscode) recalculates on save, shows the formula
-of a cell on hover, lists formula errors in the Problems panel and adds a code lens to each
-calc block. Build and install it locally:
+of a cell on hover, lists formula errors in the Problems panel, adds a code lens to each calc
+block and draws a formula grid (row numbers and column letters A, B, C…) around tables that
+have a calc block. Build and install it locally:
 
 ```sh
 npm run package -w packages/vscode

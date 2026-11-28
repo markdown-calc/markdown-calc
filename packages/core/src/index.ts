@@ -6,6 +6,8 @@ export type { Diagnostic } from './calc.ts';
 export type { DecimalSep } from './number.ts';
 export { parseNumber, formatNumber } from './number.ts';
 export { splitRow } from './table.ts';
+export { displayWidth } from './text.ts';
+export { colName } from './formula.ts';
 
 export interface Options extends CalcOptions {}
 
@@ -27,12 +29,27 @@ export interface Region {
   line: number;
 }
 
+/** A table in the input document. */
+export interface TableInfo {
+  /** 0-based line of the header row. */
+  start: number;
+  /** 0-based line after the last row. */
+  end: number;
+  /** Number of columns (from the delimiter row). */
+  columns: number;
+  /** The table has a `<!-- calc -->` block. */
+  hasCalc: boolean;
+  /** 0-based table rows (0 = header) that are summary rows. */
+  summaryRows: number[];
+}
+
 export interface Result {
   output: string;
   changed: boolean;
   diagnostics: Diagnostic[];
   formulaCells: FormulaCell[];
   regions: Region[];
+  tables: TableInfo[];
 }
 
 interface Edit {
@@ -126,6 +143,7 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
   const chartTables: { start: number; name?: string; data: ChartTable }[] = [];
   const formulaCells: FormulaCell[] = [];
   const regions: Region[] = [];
+  const tableInfos: TableInfo[] = [];
 
   for (const table of tables) {
     for (let i = table.start; i < table.end; i++) skip[i] = true;
@@ -135,6 +153,8 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
     const hasFormulaCells = table.rows
       .slice(1)
       .some((r) => r.some((c) => /^(\*\*|__|\*|_)?=[^=]/.test(c.trim())));
+    const info: TableInfo = { start: table.start, end: table.end, columns: table.align.length, hasCalc: !!block, summaryRows: [] };
+    tableInfos.push(info);
     if (!block && !hasFormulaCells) {
       chartTables.push({
         start: table.start,
@@ -145,6 +165,7 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
 
     const res = evaluateTable(table, block, opts);
     diagnostics.push(...res.diagnostics);
+    info.summaryRows = [...res.summaryRows].sort((a, b) => a - b);
     if (block) regions.push({ kind: 'calc', line: block.start });
     for (const f of res.cellFormulas) {
       // Body row r is on line start + 1 + r (the delimiter row sits between header and body).
@@ -204,5 +225,5 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
   const output = out.join(eol);
   diagnostics.sort((a, b) => a.line - b.line);
   regions.sort((a, b) => a.line - b.line);
-  return { output, changed: output !== src, diagnostics, formulaCells, regions };
+  return { output, changed: output !== src, diagnostics, formulaCells, regions, tables: tableInfos };
 }

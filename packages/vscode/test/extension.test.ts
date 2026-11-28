@@ -26,9 +26,9 @@ class Position {
 class Range {
   start: Position;
   end: Position;
-  constructor(start: Position, end: Position) {
-    this.start = start;
-    this.end = end;
+  constructor(a: Position | number, b: Position | number, c?: number, d?: number) {
+    this.start = typeof a === 'number' ? new Position(a, b as number) : a;
+    this.end = typeof a === 'number' ? new Position(c!, d!) : (b as Position);
   }
   with(start: Position) {
     return new Range(start, this.end);
@@ -89,6 +89,9 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
     diagnostics: new Map<string, any[]>(),
     messages: [] as string[],
     activeEditor: undefined as undefined | { document: FakeDocument; edit(cb: (b: any) => void): Promise<boolean> },
+    visibleEditors: [] as { document: FakeDocument; setDecorations(type: any, opts: any[]): void }[],
+    decorationTypes: [] as { id: number; options: any }[],
+    settingsUpdates: [] as [string, unknown][],
     textDocuments: [] as FakeDocument[],
     fire(name: string, e: unknown) {
       for (const l of listeners[name] ?? []) l(e);
@@ -111,6 +114,14 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
     },
     DiagnosticSeverity: { Error: 0, Warning: 1 },
     TextDocumentSaveReason: { Manual: 1, AfterDelay: 2, FocusOut: 3 },
+    DecorationRangeBehavior: { ClosedClosed: 1 },
+    ConfigurationTarget: { Global: 1 },
+    ThemeColor: class {
+      id: string;
+      constructor(id: string) {
+        this.id = id;
+      }
+    },
     MarkdownString: class {
       value = '';
       appendMarkdown(s: string) {
@@ -142,7 +153,13 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
       dispose() {}
     },
     workspace: {
-      getConfiguration: () => ({ get: (k: string, d: unknown) => (k in settings ? settings[k] : d) }),
+      getConfiguration: () => ({
+        get: (k: string, d: unknown) => (k in settings ? settings[k] : d),
+        update: async (k: string, v: unknown) => {
+          settings[k] = v;
+          state.settingsUpdates.push([k, v]);
+        },
+      }),
       onWillSaveTextDocument: on('willSave'),
       onDidOpenTextDocument: on('open'),
       onDidChangeTextDocument: on('change'),
@@ -168,6 +185,15 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
       get activeTextEditor() {
         return state.activeEditor;
       },
+      get visibleTextEditors() {
+        return state.visibleEditors;
+      },
+      onDidChangeVisibleTextEditors: on('visible'),
+      createTextEditorDecorationType: (options: any) => {
+        const t = { id: state.decorationTypes.length, options, dispose() {} };
+        state.decorationTypes.push(t);
+        return t;
+      },
       showInformationMessage: (m: string) => state.messages.push(m),
       showWarningMessage: (m: string) => state.messages.push(m),
       setStatusBarMessage: (m: string) => state.messages.push(m),
@@ -176,8 +202,9 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
   return { vscode, state };
 }
 
-function loadExtension(settings?: Record<string, unknown>) {
+function loadExtension(settings?: Record<string, unknown>, visible: FakeDocument[] = []) {
   const { vscode, state } = createFakeVscode(settings);
+  state.visibleEditors = visible.map((document) => fakeEditor(document));
   const M = Module as unknown as { _load: (req: string, ...rest: unknown[]) => unknown };
   const orig = M._load;
   M._load = function (req: string, ...rest: unknown[]) {
@@ -193,6 +220,18 @@ function loadExtension(settings?: Record<string, unknown>) {
     M._load = orig;
   }
   return state;
+}
+
+/** An editor that records the decorations set on it, keyed by decoration type id. */
+function fakeEditor(document: FakeDocument) {
+  const decorations = new Map<number, any[]>();
+  return {
+    document,
+    decorations,
+    setDecorations(type: { id: number }, opts: any[]) {
+      decorations.set(type.id, opts);
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -315,4 +354,59 @@ test('decimal setting is used when a table does not reveal it', async () => {
   const doc = new FakeDocument('| a | b |\n|---|---|\n| 1 | |\n<!-- calc: B = A / 4 -->\n');
   await save(state, doc);
   assert.match(doc.text, /\| 1 \| 0,25 \|/);
+});
+
+test('draws the formula grid on tables with a calc block', () => {
+  const doc = new FakeDocument('\n' + REPORT + '\n| x | y |\n|---|---|\n| 1 | 2 |\n');
+  const state = loadExtension({}, [doc]);
+  const editor = state.visibleEditors[0] as ReturnType<typeof fakeEditor>;
+  const all = [...editor.decorations.values()].flat();
+  const texts = all.map((d) => [d.range.start.line, d.renderOptions.before.contentText.replaceAll('\u00a0', '·')]);
+  // Row numbers on table lines 1..5 (the delimiter row gets an empty label), letters on line 0.
+  assert.deepEqual(
+    texts.filter(([line]) => line >= 1).sort((a, b) => a[0] - b[0]),
+    [
+      [1, '1·'],
+      [2, '··'],
+      [3, '2·'],
+      [4, '3·'],
+      [5, '4·'],
+    ],
+  );
+  const letters = texts.find(([line]) => line === 0)![1];
+  assert.match(letters, /^··.*A.*B.*C.*D$/);
+  // The summary row (row 4) uses the bold decoration type.
+  const boldType = state.decorationTypes.find((t) => t.options.before?.fontWeight === 'bold')!;
+  assert.deepEqual(
+    editor.decorations.get(boldType.id)!.map((d: any) => d.range.start.line),
+    [5],
+  );
+  // The plain table at the end has no calc block and gets no grid.
+  assert.ok(!texts.some(([line]) => line >= 11));
+});
+
+test('grid can be turned off and toggled', async () => {
+  const doc = new FakeDocument('\n' + REPORT);
+  const off = loadExtension({ grid: false }, [doc]);
+  const editor = off.visibleEditors[0] as ReturnType<typeof fakeEditor>;
+  assert.equal([...editor.decorations.values()].flat().length, 0);
+  await off.commands.get('mdcalc.toggleGrid')!();
+  assert.deepEqual(off.settingsUpdates, [['grid', true]]);
+});
+
+test('grid letters fall back to the delimiter row', () => {
+  const doc = new FakeDocument('# Title\n' + REPORT);
+  const state = loadExtension({}, [doc]);
+  const editor = state.visibleEditors[0] as ReturnType<typeof fakeEditor>;
+  const hiddenType = state.decorationTypes.find((t) => t.options.color === 'transparent')!;
+  const overlays = editor.decorations.get(hiddenType.id)!;
+  assert.deepEqual(
+    overlays.map((d: any) => [d.range.start.line, d.renderOptions.before.contentText, d.renderOptions.before.margin]),
+    [
+      [2, 'A', '0 -1ch 0 0'],
+      [2, 'B', '0 -1ch 0 0'],
+      [2, 'C', '0 -1ch 0 0'],
+      [2, 'D', '0 -1ch 0 0'],
+    ],
+  );
 });
