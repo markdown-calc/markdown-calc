@@ -1,0 +1,188 @@
+# mdcalc
+
+Spreadsheet formulas and charts for plain Markdown tables.
+
+Write formulas in an HTML comment below a table. `mdcalc` computes the results, **writes them
+into the table** and generates [Mermaid](https://mermaid.js.org/) charts from the data. The
+file stays ordinary GitHub Flavored Markdown, so the report shows the right numbers on GitHub,
+GitLab, in Pandoc, Obsidian, VS Code or anywhere else, with or without mdcalc installed.
+
+```markdown
+| Product   | Qty |  Price | Total |
+|-----------|----:|-------:|------:|
+| Coffee    |   3 | 4,50 € |       |
+| Bun       |   2 | 3,00 € |       |
+| **Total** |     |        |       |
+<!-- calc
+D = B * C
+B4 = SUM(B:B)
+D4 = SUM(D:D)
+-->
+
+<!-- chart x=Product y=Total title="Sales" -->
+```
+
+After `mdcalc --write report.md`:
+
+````markdown
+| Product   | Qty |  Price |   Total |
+|-----------|----:|-------:|--------:|
+| Coffee    |   3 | 4,50 € | 13,50 € |
+| Bun       |   2 | 3,00 € |  6,00 € |
+| **Total** |   5 |        | 19,50 € |
+<!-- calc
+D = B * C
+B4 = SUM(B:B)
+D4 = SUM(D:D)
+-->
+
+<!-- chart x=Product y=Total title="Sales" -->
+```mermaid
+xychart-beta
+  title "Sales"
+  x-axis "Product" ["Coffee", "Bun"]
+  y-axis "Total"
+  bar [13.5, 6]
+```
+````
+
+## Why
+
+There are many spreadsheet plugins for Markdown tables, but each one is tied to a single
+editor (Obsidian, Joplin, Emacs, VS Code), uses its own syntax, and often shows the formula
+instead of the value anywhere else. mdcalc aims to be the shared, editor-independent part:
+
+* **A specification** with conformance examples: [SPEC.md](SPEC.md).
+* **A core library** (TypeScript, MIT, no runtime dependencies) that editors and site
+  generators can embed.
+* **A CLI** for writing, pre-commit hooks and CI (`mdcalc --check`).
+* **Write-back:** values live in the file, so nothing depends on a renderer.
+
+## Formulas in brief
+
+| Statement | Meaning |
+|---|---|
+| `D = B * C` | Column formula, applied to every data row |
+| `[Total] = [Qty] * [Price]` | The same with header names |
+| `D5 = SUM(D2:D4)` | Cell formula; a row with an aggregate becomes a *summary row* |
+| `B5 = AVERAGE(B:B)` | `B:B` = the data rows of column B (summary rows excluded) |
+| `E = B / SUM(B2:B4) :: 0.0 %` | Explicit number format |
+
+| `F = SUM(B@:E@)` | Row total: `B@` is column B on the row being calculated |
+| `B6:E6 = SUM(@:@)` | Column totals: `@` is the column being calculated |
+| `C9 = SUMIF(B2:B8, "Done", C2:C8)` | Conditional sum (criteria `">10"`, `"<>x"`, `"A*"`, …) |
+
+Functions:
+
+* Aggregates: `SUM`, `AVERAGE` (`AVG`, `MEAN`), `MIN`, `MAX`, `MEDIAN`, `COUNT`, `COUNTA`,
+  `COUNTBLANK`, `PRODUCT`, `SUMPRODUCT`, `STDEV`, `STDEVP`, `VAR`, `VARP`
+* Conditional: `SUMIF`, `COUNTIF`, `AVERAGEIF`, `SUMIFS`, `COUNTIFS`, `AVERAGEIFS`
+* Rounding and math: `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `INT`, `CEILING`, `FLOOR`, `MOD`,
+  `POWER`, `SQRT`, `ABS`, `SIGN`
+* Logic: `IF`, `IFERROR`, `AND`, `OR`, `NOT`
+
+Operators: `+ - * / ^ %`, comparisons, `&`.
+
+You can also type `=SUM(B2:B4)` straight into a cell; mdcalc moves the formula into the calc
+block and writes the result in its place.
+
+Numbers such as `1 234,50 €`, `$1,234.50`, `24 %` and `5 pcs` are understood, and results keep
+the cell's currency, unit, emphasis and grouping.
+
+The decimal separator of a table is chosen in this order:
+
+1. `<!-- calc decimal=, -->`: the calc block attribute,
+2. front matter for the whole document,
+3. detected from the table's numbers (`4,50` → comma),
+4. the tool default (`--decimal` in the CLI, `mdcalc.decimal` in VS Code, otherwise `.`).
+
+```yaml
+---
+mdcalc:
+  decimal: ","
+  thousands: space
+---
+```
+
+Numbers *inside formulas* always use `.` (`B * 1.24`), because `,` separates function
+arguments.
+
+## Charts
+
+```markdown
+<!-- chart type=bar x=Month bar=Sales line=Costs title="Q1" ylabel="€" -->
+<!-- chart type=pie x=Category y=Hours showdata=true -->
+```
+
+Charts plot the nearest table above (or `table=name`), skip summary rows, and are regenerated
+on every run. See [SPEC.md §7](SPEC.md#7-charts) for all attributes.
+
+## VS Code
+
+The extension in [packages/vscode](packages/vscode) recalculates on save, shows the formula
+of a cell on hover, lists formula errors in the Problems panel and adds a code lens to each
+calc block. Build and install it locally:
+
+```sh
+npm run package -w packages/vscode
+code --install-extension packages/vscode/mdcalc-vscode.vsix
+```
+
+## CLI
+
+```sh
+mdcalc report.md                 # print the recalculated file
+mdcalc --write docs/*.md         # update files in place
+mdcalc --check docs/*.md         # CI: exit 1 if out of date or a formula has errors
+mdcalc --decimal , report.md     # default decimal separator when a table doesn't show one
+```
+
+Diagnostics are printed as `file:line: error: message`.
+
+## Library
+
+```ts
+import { processMarkdown } from 'mdcalc';
+
+const { output, changed, diagnostics } = processMarkdown(markdown, { decimal: ',' });
+```
+
+## Repository layout
+
+```
+SPEC.md               specification; its examples are the conformance tests
+packages/core/        mdcalc: library + CLI (npm package "mdcalc", no runtime dependencies)
+packages/vscode/      VS Code extension; bundles the core with esbuild
+examples/             sample reports
+```
+
+The extension only depends on the core's public API (`processMarkdown`), so other
+integrations (Obsidian, remark, Pandoc) can be added as sibling packages.
+
+## Development
+
+Requires Node.js 22.18 or newer (TypeScript runs natively, no build step needed in development).
+
+```sh
+npm install
+npm test              # core unit tests + SPEC.md examples + extension tests
+npm run typecheck
+npm run build         # core dist/ and extension bundle
+node packages/core/src/cli.ts examples/report.md
+```
+
+## Roadmap
+
+- [x] Core: parser, formula engine, number formats, write-back, CLI
+- [x] Mermaid charts (bar, line, pie)
+- [x] VS Code extension: recalculate on save, hover to see formulas, diagnostics
+- [x] Conditional and statistical functions, this-row / this-column ranges, front matter defaults
+- [ ] Publish to npm and the VS Code Marketplace
+- [ ] Read Advanced Tables / Org-mode `TBLFM` formulas
+- [ ] Cross-table references (`costs!B6`)
+- [ ] remark / markdown-it plugins, Obsidian plugin, Pandoc filter
+- [ ] Tables inside lists and block quotes
+
+## License
+
+MIT

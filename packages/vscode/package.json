@@ -1,0 +1,101 @@
+{
+  "name": "mdcalc-vscode",
+  "displayName": "mdcalc: Markdown Table Formulas",
+  "description": "Spreadsheet formulas and Mermaid charts for plain Markdown tables. Recalculates on save, shows formulas on hover and reports formula errors.",
+  "version": "0.1.0",
+  "publisher": "mdcalc",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OWNER/mdcalc.git",
+    "directory": "packages/vscode"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Formatters",
+    "Other"
+  ],
+  "keywords": [
+    "markdown",
+    "table",
+    "spreadsheet",
+    "formula",
+    "mermaid"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "main": "./dist/extension.cjs",
+  "contributes": {
+    "commands": [
+      {
+        "command": "mdcalc.recalculate",
+        "title": "Recalculate Tables and Charts",
+        "category": "mdcalc"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "mdcalc.recalculate",
+          "when": "editorLangId == markdown"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "mdcalc.recalculate",
+          "when": "editorLangId == markdown",
+          "group": "1_modification"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "mdcalc",
+      "properties": {
+        "mdcalc.recalculateOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Recalculate formulas and regenerate charts when a Markdown file is saved."
+        },
+        "mdcalc.decimal": {
+          "type": "string",
+          "enum": [
+            ".",
+            ","
+          ],
+          "default": ".",
+          "description": "Decimal separator for tables whose decimal separator is not set (calc block `decimal=` or front matter) and cannot be detected from the numbers."
+        },
+        "mdcalc.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show formula errors in the Problems panel while editing."
+        },
+        "mdcalc.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a Recalculate action above calc blocks and chart directives."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node build.mjs && node --conditions=source --test test/",
+    "package": "npm run build && vsce package --no-dependencies --out mdcalc-vscode.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "mdcalc": "*",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,24 @@
+// Bundles the extension and the mdcalc core (from its TypeScript sources) into one file.
+import * as esbuild from 'esbuild';
+
+const options = {
+  entryPoints: ['src/extension.ts'],
+  bundle: true,
+  outfile: 'dist/extension.cjs',
+  platform: 'node',
+  format: 'cjs',
+  target: 'node20',
+  external: ['vscode'],
+  conditions: ['source'],
+  sourcemap: true,
+  minify: process.argv.includes('--minify'),
+};
+
+if (process.argv.includes('--watch')) {
+  const ctx = await esbuild.context(options);
+  await ctx.watch();
+  console.log('watching…');
+} else {
+  await esbuild.build(options);
+  console.log('built dist/extension.cjs');
+}

@@ -1,0 +1,53 @@
+# mdcalc for VS Code
+
+Spreadsheet formulas and Mermaid charts for plain Markdown tables.
+
+Write formulas in an HTML comment below a table. When you save, mdcalc computes the results
+and writes them into the table, so the file stays ordinary Markdown that shows the right
+numbers on GitHub, GitLab, in Pandoc, Obsidian, and anywhere else.
+
+```markdown
+| Product   | Qty |  Price |   Total |
+|-----------|----:|-------:|--------:|
+| Coffee    |   3 | 4,50 € | 13,50 € |
+| Bun       |   2 | 3,00 € |  6,00 € |
+| **Total** |   5 |        | 19,50 € |
+<!-- calc
+D = B * C
+B4 = SUM(B:B)
+D4 = SUM(D:D)
+-->
+
+<!-- chart x=Product y=Total title="Sales" -->
+```
+
+## Features
+
+- **Recalculate on save** (or run **mdcalc: Recalculate Tables and Charts** from the command
+  palette or the editor context menu).
+- **Hover** over a computed cell to see the formula that produced it.
+- **Problems panel** shows formula errors while you type (`#DIV/0!`, unknown columns, syntax
+  errors) with line numbers.
+- **Code lens** above each calc block and chart directive tells whether the document is up to
+  date.
+- Type `=SUM(B2:B4)` straight into a cell: on save it moves into the calc block.
+- `<!-- chart -->` directives generate Mermaid bar, line and pie charts from the table.
+  VS Code's Markdown preview needs a Mermaid extension to draw them; GitHub draws them as is.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `mdcalc.recalculateOnSave` | `true` | Recalculate when saving. Auto-save after a delay is skipped so the file is not rewritten while you type. |
+| `mdcalc.decimal` | `"."` | Decimal separator when a table does not set it (`decimal=,` in the calc block or `mdcalc: { decimal: "," }` in front matter) and its numbers do not reveal it. |
+| `mdcalc.diagnostics` | `true` | Show formula errors in the Problems panel. |
+| `mdcalc.codeLens` | `true` | Show the code lens above calc blocks and charts. |
+
+## Syntax
+
+Column formulas (`D = B * C`), header names (`[Total] = [Qty] * [Price]`), cell formulas
+(`D5 = SUM(D2:D4)`), data-row ranges (`B:B`), this-row ranges (`SUM(B@:E@)`), conditional
+sums (`SUMIF`, `COUNTIFS`, …), number formats (`:: 0,0 %`) and charts are described in the
+[specification](https://github.com/OWNER/mdcalc/blob/main/SPEC.md).
+
+The same engine is available as a CLI for CI and pre-commit hooks: `npx mdcalc --check *.md`.

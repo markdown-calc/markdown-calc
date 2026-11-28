@@ -1,0 +1,102 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { processMarkdown } from '../src/index.ts';
+
+const md = (s: string) => s.replace(/^\n/, '');
+
+test('leaves tables without calc blocks untouched', () => {
+  const src = md(`
+| a | b |
+|--|--|
+| 1 |   2 |
+`);
+  const res = processMarkdown(src);
+  assert.equal(res.output, src);
+  assert.equal(res.changed, false);
+});
+
+test('ignores tables inside fenced code', () => {
+  const src = md(`
+~~~
+| a | b |
+|---|---|
+| 1 | =A2 |
+~~~
+`);
+  assert.equal(processMarkdown(src).output, src);
+});
+
+test('preserves CRLF line endings', () => {
+  const src = '| a | b |\r\n|---|---|\r\n| 2 | |\r\n<!-- calc: B = A * 2 -->\r\n';
+  const res = processMarkdown(src);
+  assert.equal(res.output, '| a | b |\r\n|---|---|\r\n| 2 | 4 |\r\n<!-- calc: B = A * 2 -->\r\n');
+});
+
+test('reports syntax errors with line numbers', () => {
+  const src = md(`
+| a | b |
+|---|---|
+| 2 |   |
+<!-- calc
+B = A *
+-->
+`);
+  const res = processMarkdown(src);
+  assert.equal(res.diagnostics.length, 1);
+  assert.equal(res.diagnostics[0]!.line, 5);
+  assert.equal(res.diagnostics[0]!.severity, 'error');
+  assert.match(res.diagnostics[0]!.message, /end of formula/);
+});
+
+test('reports error values', () => {
+  const src = md(`
+| a | b |
+|---|---|
+| 0 |   |
+<!-- calc: B = 1 / A -->
+`);
+  const res = processMarkdown(src);
+  assert.match(res.output, /\| 0 \| #DIV\/0! \|/);
+  assert.equal(res.diagnostics[0]!.message, 'B2: #DIV/0!');
+  assert.equal(res.diagnostics[0]!.line, 3);
+});
+
+test('detects reference cycles', () => {
+  const src = md(`
+| a | b |
+|---|---|
+|   |   |
+<!-- calc: A2 = B2 + 1; B2 = A2 + 1 -->
+`);
+  const res = processMarkdown(src);
+  assert.match(res.output, /#CYCLE!/);
+});
+
+test('decimal option applies when a table has no decimals to detect', () => {
+  const src = md(`
+| a | b |
+|---|---|
+| 1 |   |
+<!-- calc: B = A / 4 -->
+`);
+  assert.match(processMarkdown(src, { decimal: ',' }).output, /\| 1 \| 0,25 \|/);
+  assert.match(processMarkdown(src).output, /\| 1 \| 0.25 \|/);
+});
+
+test('chart binds to a named table', () => {
+  const src = md(`
+| x | y |
+|---|---|
+| a | 1 |
+<!-- calc name=first -->
+
+| x | y |
+|---|---|
+| b | 2 |
+
+<!-- chart table=first type=pie -->
+`);
+  const out = processMarkdown(src).output;
+  assert.match(out, /"a" : 1/);
+  assert.doesNotMatch(out, /"b"/);
+});
