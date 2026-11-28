@@ -21,12 +21,36 @@ import {
   type Unit,
 } from './number.ts';
 import { escapeCell, plainText, unwrap } from './text.ts';
+import {
+  NEUTRAL_LOCALE,
+  addMonths,
+  canonicalLocale,
+  civilFromDays,
+  dateDif,
+  dateFromParts,
+  defaultPattern,
+  detectSlashOrder,
+  endOfMonth,
+  formatTemporal,
+  isTemporalPattern,
+  isoWeekNumber,
+  localeInfo,
+  networkDays,
+  parseTemporal,
+  parseToday,
+  toDurationPattern,
+  weekday,
+  workday,
+  type LocaleInfo,
+  type ParseContext,
+  type TemporalKind,
+} from './datetime.ts';
 import type { Table } from './table.ts';
 
 export type ErrCode = '#DIV/0!' | '#VALUE!' | '#REF!' | '#NAME?' | '#CYCLE!' | '#NUM!';
 
 export type Val =
-  | { k: 'num'; v: number; dec: number; fixed?: boolean; unit?: Unit }
+  | { k: 'num'; v: number; dec: number; fixed?: boolean; unit?: Unit; kind?: TemporalKind; tpat?: string }
   | { k: 'str'; v: string }
   | { k: 'empty' }
   | { k: 'err'; code: ErrCode };
@@ -51,17 +75,20 @@ export interface CalcBlock {
   lines: string[];
 }
 
+/** A `::` format: number decimals, a number pattern, or a date/time pattern. */
+export type CellFormat = FormatOverride | { kind: 'temporal'; pattern: string };
+
 interface Statement {
   target: Target;
   expr: Node;
-  fmt: FormatOverride | null;
+  fmt: CellFormat | null;
   line: number;
   src: string;
 }
 
 interface Effective {
   expr: Node;
-  fmt: FormatOverride | null;
+  fmt: CellFormat | null;
   line: number;
   src: string;
 }
@@ -257,6 +284,7 @@ export interface TableResult {
   changedRows: Set<number>;
   summaryRows: Set<number>;
   dec: DecimalSep;
+  temporal: ParseContext;
   /** Formulas hoisted from `=...` cells, to be appended to the calc block. */
   hoisted: string[];
   cellFormulas: CellFormula[];
@@ -266,8 +294,20 @@ export interface TableResult {
 export interface CalcOptions {
   /** Decimal separator used when neither the table nor the document sets or reveals one. */
   decimal?: DecimalSep;
-  /** Document-wide defaults from front matter (`mdcalc:` key): `decimal`, `thousands`. */
+  /** Locale (BCP 47, e.g. `fi-FI`) used when neither the table nor the document sets one. */
+  locale?: string;
+  /** Value of TODAY()/NOW(): an ISO date or datetime, or `now` for the system clock. */
+  today?: string;
+  /** Document-wide defaults from front matter (`mdcalc:` key): `decimal`, `thousands`, `locale`, `today`. */
   defaults?: Record<string, string>;
+}
+
+/** The table's locale: calc block `locale=`, then front matter, then the tool option. */
+export function tableLocale(attrs: Record<string, string>, opts: CalcOptions): { loc: LocaleInfo; invalid?: string } {
+  const tag = attrs['locale'] ?? opts.defaults?.['locale'] ?? opts.locale;
+  if (!tag) return { loc: NEUTRAL_LOCALE };
+  const canonical = canonicalLocale(tag);
+  return canonical ? { loc: localeInfo(canonical) } : { loc: NEUTRAL_LOCALE, invalid: tag };
 }
 
 export function columnResolver(header: string[]) {
@@ -279,7 +319,7 @@ export function columnResolver(header: string[]) {
 }
 
 export function tableDecimal(table: Table, attrs: Record<string, string>, opts: CalcOptions): DecimalSep {
-  const a = attrs['decimal'] ?? opts.defaults?.['decimal'];
+  const a = attrs['decimal'] ?? opts.defaults?.['decimal'] ?? tableLocale(attrs, opts).loc.decimal;
   if (a === ',' || a === '.') return a;
   const cells = table.rows.slice(1).flat().map((c) => unwrap(c).inner);
   return detectDecimal(cells) ?? opts.decimal ?? '.';
@@ -295,8 +335,9 @@ export function tableThousands(
   attrs: Record<string, string>,
   dec: DecimalSep,
   defaults: Record<string, string> = {},
+  loc: LocaleInfo = NEUTRAL_LOCALE,
 ): string {
-  const a = attrs['thousands'] ?? defaults['thousands'];
+  const a = attrs['thousands'] ?? defaults['thousands'] ?? loc.thousands;
   if (a !== undefined) {
     if (a === 'none' || a === '') return '';
     if (a === 'space' || a === ' ') return ' ';
@@ -323,7 +364,25 @@ export function evaluateTable(
   const resolve = columnResolver(header);
   const attrs = block?.attrs ?? {};
   const dec = tableDecimal(table, attrs, opts);
-  const thousands = tableThousands(table, attrs, dec, opts.defaults);
+  const { loc, invalid: invalidLocale } = tableLocale(attrs, opts);
+  const thousands = tableThousands(table, attrs, dec, opts.defaults, loc);
+  const settingsLine = (block?.start ?? table.start) + 1;
+  if (invalidLocale) {
+    diagnostics.push({ line: settingsLine, severity: 'error', message: `Unknown locale '${invalidLocale}'` });
+  }
+  const pctx: ParseContext = {
+    loc,
+    slashOrder: loc.slashOrder ? null : detectSlashOrder(table.rows.slice(1).flat().map((c) => unwrap(c).inner)),
+  };
+  const todaySpec = attrs['today'] ?? opts.defaults?.['today'] ?? opts.today;
+  const today = todaySpec ? parseToday(todaySpec) : null;
+  if (todaySpec && today === null) {
+    diagnostics.push({
+      line: settingsLine,
+      severity: 'error',
+      message: `Invalid today '${todaySpec}' (use an ISO date such as 2026-11-30, or 'now')`,
+    });
+  }
 
   // 1. Collect statement sources: calc block first, then `=...` cells (hoisting).
   const sources: StatementSource[] = [...(block?.statements ?? [])];
@@ -353,9 +412,9 @@ export function evaluateTable(
         throw new FormulaSyntaxError(`Row ${target.r2 + 1} does not exist`);
       }
       const expr = parseExpression(rhs, resolve);
-      let fmt: FormatOverride | null = null;
+      let fmt: CellFormat | null = null;
       if (fmtSrc !== null) {
-        fmt = parseFormatPattern(fmtSrc);
+        fmt = isTemporalPattern(fmtSrc) ? { kind: 'temporal', pattern: fmtSrc } : parseFormatPattern(fmtSrc);
         if (!fmt) throw new FormulaSyntaxError(`Invalid format '${fmtSrc}'`);
       }
       statements.push({ target, expr, fmt, line: s.line, src: s.src });
@@ -419,7 +478,11 @@ export function evaluateTable(
     const { inner } = unwrap(text);
     if (inner === '') return { k: 'empty' };
     const p = parseNumber(inner, dec);
-    if (!p) return { k: 'str', v: inner.replace(/\\\|/g, '|') };
+    if (!p) {
+      const t = parseTemporal(inner, pctx);
+      if (t) return { k: 'num', v: t.value, dec: 0, kind: t.kind, tpat: t.pattern };
+      return { k: 'str', v: inner.replace(/\\\|/g, '|') };
+    }
     const f = p.format;
     const unit: Unit = { prefix: f.prefix, suffix: f.percent ? '' : f.suffix, thousands: f.thousands };
     return num(p.value, p.decimals, unit);
@@ -480,9 +543,9 @@ export function evaluateTable(
     const m = /^(<=|>=|<>|=|<|>)?(.*)$/s.exec(cv.v)!;
     const op = m[1] ?? '=';
     const operand = m[2]!.trim();
-    const n = parseNumber(operand, dec) ?? parseNumber(operand, '.');
-    if (n) {
-      const x = n.value;
+    const n = parseNumber(operand, dec)?.value ?? parseNumber(operand, '.')?.value ?? parseTemporal(operand, pctx)?.value;
+    if (n !== undefined) {
+      const x = n;
       return (v) => {
         if (v.k !== 'num') return op === '<>';
         switch (op) {
@@ -556,8 +619,8 @@ export function evaluateTable(
     }
     if (kind === 'count') return { k: 'num', v: count, dec: 0 };
     const total = nums.reduce((a, b) => a + b.v, 0);
-    if (kind === 'sum') return aggregate(nums, total);
-    return nums.length ? aggregate(nums, total / nums.length) : err('#DIV/0!');
+    if (kind === 'sum') return aggregate(nums, total, 'sum');
+    return nums.length ? aggregate(nums, total / nums.length, 'keep') : err('#DIV/0!');
   };
 
   /** Numbers from function arguments: ranges skip text/empty, direct text is #VALUE!. */
@@ -582,21 +645,225 @@ export function evaluateTable(
     return '#VALUE!';
   };
 
-  const aggregate = (
-    nums: Extract<Val, { k: 'num' }>[],
-    value: number,
-    extraDec = 0,
-  ): Val => {
+  /**
+   * Combines values for an aggregate. `sum`: times and durations add up to a duration.
+   * `keep`: values of one temporal kind keep it (average or latest date). Otherwise plain numbers.
+   */
+  const aggregate = (nums: Extract<Val, { k: 'num' }>[], value: number, mode: 'sum' | 'keep' | 'plain' = 'plain'): Val => {
+    const kinds = new Set(nums.map((n) => n.kind));
+    if (nums.length && !kinds.has(undefined)) {
+      const first = nums[0]!;
+      if (mode === 'sum' && [...kinds].every((k) => k === 'time' || k === 'duration')) {
+        const durationSource = nums.find((n) => n.kind === 'duration');
+        const tpat = durationSource?.tpat ?? toDurationPattern(first.tpat ?? loc.timePattern);
+        return { k: 'num', v: value, dec: 0, kind: 'duration', tpat };
+      }
+      if (mode === 'keep' && kinds.size === 1) {
+        return { k: 'num', v: value, dec: 0, kind: first.kind!, ...(first.tpat ? { tpat: first.tpat } : {}) };
+      }
+    }
     let dec = 0;
     let unit: Unit | undefined = nums[0]?.unit;
     for (const n of nums) {
       dec = Math.max(dec, n.dec);
       unit = unitAdd(unit, n.unit);
     }
-    return num(value, dec + extraDec, unit);
+    return num(value, dec, unit);
+  };
+
+  const T = (v: number, kind: TemporalKind, tpat?: string): Val =>
+    Number.isFinite(v) ? { k: 'num', v, dec: 0, kind, ...(tpat ? { tpat } : {}) } : err('#NUM!');
+
+  /**
+   * Arithmetic with dates and times (values are days):
+   * date ± n → date; date − date → number of days; date + time → datetime;
+   * datetime − datetime / time − time → duration; time ± time or duration → time;
+   * duration ± duration → duration; duration ÷ n → duration; other × and ÷ → plain numbers
+   * (so `duration * 24` gives hours).
+   */
+  const temporalArithmetic = (op: string, a: Extract<Val, { k: 'num' }>, b: Extract<Val, { k: 'num' }>): Val => {
+    const ka = a.kind;
+    const kb = b.kind;
+    const pat = (v: Extract<Val, { k: 'num' }>) => v.tpat ?? defaultPattern(v.kind!, loc);
+    const isPoint = (k?: TemporalKind) => k === 'date' || k === 'datetime';
+    if (op === '+') {
+      if (isPoint(ka) && isPoint(kb)) return num(a.v + b.v, 0);
+      const [p, q] = isPoint(ka) ? [a, b] : isPoint(kb) ? [b, a] : [null, null];
+      if (p && q) {
+        if (p.kind === 'date' && (q.kind === 'time' || q.kind === 'duration')) {
+          return T(p.v + q.v, 'datetime', `${pat(p)} ${q.kind === 'time' ? pat(q) : loc.timePattern}`);
+        }
+        return T(p.v + q.v, p.kind!, pat(p));
+      }
+      // The left operand decides: clock time + time or duration is a time, duration + time a duration.
+      const lead = ka ? a : b;
+      if (lead.kind === 'time') return T(a.v + b.v, 'time', pat(lead));
+      return T(a.v + b.v, 'duration', pat(lead));
+    }
+    if (op === '-') {
+      if (ka === 'date' && kb === 'date') return num(a.v - b.v, 0);
+      if ((isPoint(ka) && isPoint(kb)) || (ka === 'time' && kb === 'time')) {
+        return T(a.v - b.v, 'duration', ka === 'time' ? toDurationPattern(pat(a)) : loc.durationPattern);
+      }
+      if (isPoint(ka) || ka === 'time') {
+        if (isPoint(kb) || kb === 'time') return num(a.v - b.v, 0);
+        return T(a.v - b.v, ka!, pat(a));
+      }
+      if (ka === 'duration') return T(a.v - b.v, 'duration', pat(a));
+      return num(a.v - b.v, 0);
+    }
+    if (op === '/') {
+      if (b.v === 0) return err('#DIV/0!');
+      if (ka === 'duration' && !kb) return T(a.v / b.v, 'duration', pat(a));
+      return num(a.v / b.v, Math.max(a.dec, b.dec));
+    }
+    if (op === '*') return num(a.v * b.v, Math.max(a.dec, b.dec));
+    if (op === '^') return num(a.v ** b.v, 0);
+    return err('#VALUE!');
+  };
+
+  const dateArg = (args: Node[], i: number, row: number): number | ErrCode => {
+    const a = args[i];
+    if (!a) return '#VALUE!';
+    const v = toNum(evalNode(a, row));
+    return typeof v === 'string' ? v : v.v;
+  };
+
+  const holidaySet = (n: Node | undefined, row: number): Set<number> | ErrCode => {
+    const set = new Set<number>();
+    if (!n) return set;
+    for (const v of cellsOf(n, row)) {
+      if (v.k === 'err') return v.code;
+      if (v.k === 'num') set.add(Math.floor(v.v));
+    }
+    return set;
+  };
+
+  const dateFn = (name: string, args: Node[], row: number): Val | null => {
+    const arity = (min: number, max = min) => args.length >= min && args.length <= max;
+    const nums = (count: number): number[] | ErrCode => {
+      const out: number[] = [];
+      for (let i = 0; i < count; i++) {
+        const v = dateArg(args, i, row);
+        if (typeof v === 'string') return v;
+        out.push(v);
+      }
+      return out;
+    };
+    switch (name) {
+      case 'TODAY':
+      case 'NOW': {
+        if (!arity(0)) return err('#VALUE!');
+        if (today === null) return err('#VALUE!');
+        return name === 'TODAY' ? T(Math.floor(today), 'date') : T(today, 'datetime');
+      }
+      case 'DATE': {
+        if (!arity(3)) return err('#VALUE!');
+        const v = nums(3);
+        if (typeof v === 'string') return err(v);
+        return T(dateFromParts(Math.trunc(v[0]!), Math.trunc(v[1]!), Math.trunc(v[2]!)), 'date');
+      }
+      case 'TIME': {
+        if (!arity(3)) return err('#VALUE!');
+        const v = nums(3);
+        if (typeof v === 'string') return err(v);
+        const secs = Math.trunc(v[0]!) * 3600 + Math.trunc(v[1]!) * 60 + Math.trunc(v[2]!);
+        return T((((secs % 86400) + 86400) % 86400) / 86400, 'time');
+      }
+      case 'YEAR':
+      case 'MONTH':
+      case 'DAY': {
+        if (!arity(1)) return err('#VALUE!');
+        const v = dateArg(args, 0, row);
+        if (typeof v === 'string') return err(v);
+        const c = civilFromDays(v);
+        return { k: 'num', v: name === 'YEAR' ? c.y : name === 'MONTH' ? c.m : c.d, dec: 0 };
+      }
+      case 'HOUR':
+      case 'MINUTE':
+      case 'SECOND': {
+        if (!arity(1)) return err('#VALUE!');
+        const v = dateArg(args, 0, row);
+        if (typeof v === 'string') return err(v);
+        const secs = Math.round((v - Math.floor(v)) * 86400) % 86400;
+        const out = name === 'HOUR' ? Math.floor(secs / 3600) : name === 'MINUTE' ? Math.floor((secs % 3600) / 60) : secs % 60;
+        return { k: 'num', v: out, dec: 0 };
+      }
+      case 'WEEKDAY': {
+        if (!arity(1, 2)) return err('#VALUE!');
+        const v = dateArg(args, 0, row);
+        if (typeof v === 'string') return err(v);
+        const type = args[1] ? dateArg(args, 1, row) : 1;
+        if (typeof type === 'string') return err(type);
+        const w = weekday(v, Math.trunc(type));
+        return w === null ? err('#NUM!') : { k: 'num', v: w, dec: 0 };
+      }
+      case 'ISOWEEKNUM': {
+        if (!arity(1)) return err('#VALUE!');
+        const v = dateArg(args, 0, row);
+        if (typeof v === 'string') return err(v);
+        return { k: 'num', v: isoWeekNumber(v), dec: 0 };
+      }
+      case 'EDATE':
+      case 'EOMONTH': {
+        if (!arity(2)) return err('#VALUE!');
+        const v = nums(2);
+        if (typeof v === 'string') return err(v);
+        const first = toNum(evalNode(args[0]!, row));
+        const tpat = typeof first !== 'string' && first.kind === 'date' ? first.tpat : undefined;
+        const fn = name === 'EDATE' ? addMonths : endOfMonth;
+        return T(fn(v[0]!, Math.trunc(v[1]!)), 'date', tpat);
+      }
+      case 'DAYS': {
+        if (!arity(2)) return err('#VALUE!');
+        const v = nums(2);
+        if (typeof v === 'string') return err(v);
+        return { k: 'num', v: Math.floor(v[0]!) - Math.floor(v[1]!), dec: 0 };
+      }
+      case 'DATEDIF': {
+        if (!arity(3)) return err('#VALUE!');
+        const v = nums(2);
+        if (typeof v === 'string') return err(v);
+        const unit = evalNode(args[2]!, row);
+        if (unit.k !== 'str') return err('#VALUE!');
+        const r = dateDif(v[0]!, v[1]!, unit.v);
+        return r === null ? err('#NUM!') : { k: 'num', v: r, dec: 0 };
+      }
+      case 'NETWORKDAYS':
+      case 'WORKDAY': {
+        if (!arity(2, 3)) return err('#VALUE!');
+        const v = nums(2);
+        if (typeof v === 'string') return err(v);
+        const hol = holidaySet(args[2], row);
+        if (typeof hol === 'string') return err(hol);
+        if (name === 'NETWORKDAYS') return { k: 'num', v: networkDays(v[0]!, v[1]!, hol), dec: 0 };
+        const first = toNum(evalNode(args[0]!, row));
+        const tpat = typeof first !== 'string' && first.kind === 'date' ? first.tpat : undefined;
+        return T(workday(v[0]!, v[1]!, hol), 'date', tpat);
+      }
+      case 'TEXT': {
+        if (!arity(2)) return err('#VALUE!');
+        const value = evalNode(args[0]!, row);
+        const pattern = evalNode(args[1]!, row);
+        if (value.k === 'err') return value;
+        if (pattern.k !== 'str') return err('#VALUE!');
+        if (value.k !== 'num') return { k: 'str', v: valueText(value, dec, loc) };
+        if (isTemporalPattern(pattern.v)) return { k: 'str', v: formatTemporal(value.v, pattern.v, loc) };
+        const f = parseFormatPattern(pattern.v);
+        if (!f) return err('#VALUE!');
+        const fmt: NumFormat =
+          f.kind === 'full'
+            ? f.format
+            : { prefix: '', suffix: '', thousands: '', decimals: f.decimals, percent: false, negSign: '-' };
+        return { k: 'str', v: formatNumber(value.v, fmt, dec) };
+      }
+    }
+    return null;
   };
 
   const callFn = (name: string, args: Node[], row: number): Val => {
+    const dv = dateFn(name, args, row);
+    if (dv) return dv;
     switch (name) {
       case 'IF': {
         if (args.length < 2 || args.length > 3) return err('#VALUE!');
@@ -729,23 +996,23 @@ export function evaluateTable(
     const values = nums.map((n) => n.v);
     switch (name) {
       case 'SUM':
-        return aggregate(nums, values.reduce((a, b) => a + b, 0));
+        return aggregate(nums, values.reduce((a, b) => a + b, 0), 'sum');
       case 'PRODUCT':
         return aggregate(nums, values.reduce((a, b) => a * b, 1));
       case 'AVERAGE':
       case 'AVG':
       case 'MEAN':
         if (!values.length) return err('#DIV/0!');
-        return aggregate(nums, values.reduce((a, b) => a + b, 0) / values.length);
+        return aggregate(nums, values.reduce((a, b) => a + b, 0) / values.length, 'keep');
       case 'MIN':
-        return values.length ? aggregate(nums, Math.min(...values)) : { k: 'num', v: 0, dec: 0 };
+        return values.length ? aggregate(nums, Math.min(...values), 'keep') : { k: 'num', v: 0, dec: 0 };
       case 'MAX':
-        return values.length ? aggregate(nums, Math.max(...values)) : { k: 'num', v: 0, dec: 0 };
+        return values.length ? aggregate(nums, Math.max(...values), 'keep') : { k: 'num', v: 0, dec: 0 };
       case 'MEDIAN': {
         if (!values.length) return err('#NUM!');
         const s = [...values].sort((a, b) => a - b);
         const mid = Math.floor(s.length / 2);
-        return aggregate(nums, s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2);
+        return aggregate(nums, s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2, 'keep');
       }
       case 'COUNT':
         return { k: 'num', v: values.length, dec: 0 };
@@ -759,7 +1026,7 @@ export function evaluateTable(
         const mean = values.reduce((a, b) => a + b, 0) / n;
         const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / (population ? n : n - 1);
         const result = name.startsWith('STDEV') ? Math.sqrt(variance) : variance;
-        return name.startsWith('STDEV') ? aggregate(nums, result) : num(result, 0);
+        return name.startsWith('STDEV') ? aggregate(nums, result, 'sum') : num(result, 0);
       }
     }
     return err('#NAME?');
@@ -784,7 +1051,8 @@ export function evaluateTable(
       case 'unary': {
         const x = toNum(evalNode(n.e, row));
         if (typeof x === 'string') return err(x);
-        return n.op === '-' ? { ...x, v: -x.v } : x;
+        if (n.op === '+') return x;
+        return x.kind && x.kind !== 'duration' ? num(-x.v, 0) : { ...x, v: -x.v };
       }
       case 'pct': {
         const x = toNum(evalNode(n.e, row));
@@ -799,7 +1067,7 @@ export function evaluateTable(
         if (n.op === '&') {
           if (l.k === 'err') return l;
           if (r.k === 'err') return r;
-          return { k: 'str', v: valueText(l, dec) + valueText(r, dec) };
+          return { k: 'str', v: valueText(l, dec, loc) + valueText(r, dec, loc) };
         }
         if (['=', '<>', '<', '>', '<=', '>='].includes(n.op)) {
           if (l.k === 'err') return l;
@@ -810,6 +1078,7 @@ export function evaluateTable(
         if (typeof a === 'string') return err(a);
         const b = toNum(r);
         if (typeof b === 'string') return err(b);
+        if (a.kind || b.kind) return temporalArithmetic(n.op, a, b);
         const d = Math.max(a.dec, b.dec);
         switch (n.op) {
           case '+':
@@ -838,16 +1107,25 @@ export function evaluateTable(
     })
     .sort((a, b) => a.r - b.r || a.c - b.c);
   for (const { r, c, f } of sortedTargets) {
-    const v = cell(r, c);
+    let v = cell(r, c);
     const row = rows[r]!;
     while (row.length <= c) row.push('');
     const old = row[c]!;
-    const text = renderValue(v, old, f.fmt, dec, thousands);
+    let detail = '';
+    if (v.k === 'num' && f.fmt) {
+      if (f.fmt.kind === 'temporal' && !v.kind) detail = ' (a date/time format needs a date or time value)';
+      if (f.fmt.kind !== 'temporal' && v.kind) detail = ' (a number format cannot show a date or time; use a pattern such as d.m.yyyy)';
+      if (detail) v = err('#VALUE!');
+    }
+    if (v.k === 'err' && v.code === '#VALUE!' && !detail && today === null && /\b(TODAY|NOW)\(/i.test(f.src)) {
+      detail = ' (TODAY() and NOW() need a fixed date: set today=YYYY-MM-DD in the calc block or front matter, or --today)';
+    }
+    const text = renderValue(v, old, f.fmt, dec, thousands, loc, pctx);
     if (v.k === 'err') {
       diagnostics.push({
         line: table.start + r + 2,
         severity: 'error',
-        message: `${colName(c)}${r + 1}: ${v.code}`,
+        message: `${colName(c)}${r + 1}: ${v.code}${detail}`,
       });
     }
     if (text !== old) {
@@ -874,7 +1152,7 @@ export function evaluateTable(
     formula: f.src,
     formulaLine: f.line,
   }));
-  return { rows, changedRows, summaryRows, dec, hoisted, cellFormulas: cellFormulaInfo, diagnostics };
+  return { rows, changedRows, summaryRows, dec, temporal: pctx, hoisted, cellFormulas: cellFormulaInfo, diagnostics };
 }
 
 /** Rows of the fixed cell references (`B5`, `B2:B4`) in an expression. */
@@ -925,9 +1203,10 @@ function compare(l: Val, r: Val, op: string): boolean {
   }
 }
 
-function valueText(v: Val, dec: DecimalSep): string {
+function valueText(v: Val, dec: DecimalSep, loc: LocaleInfo = NEUTRAL_LOCALE): string {
   switch (v.k) {
     case 'num':
+      if (v.kind) return formatTemporal(v.v, v.tpat ?? defaultPattern(v.kind, loc), loc);
       return formatNumber(v.v, { prefix: '', suffix: '', thousands: '', decimals: null, percent: false, negSign: '-' }, dec);
     case 'str':
       return v.v;
@@ -942,12 +1221,25 @@ function valueText(v: Val, dec: DecimalSep): string {
 export function renderValue(
   v: Val,
   oldText: string,
-  override: FormatOverride | null,
+  override: CellFormat | null,
   dec: DecimalSep,
   defaultThousands = '',
+  loc: LocaleInfo = NEUTRAL_LOCALE,
+  pctx: ParseContext = { loc, slashOrder: null },
 ): string {
   const { inner, open, close } = unwrap(oldText);
   let body: string;
+  if (v.k === 'num' && v.kind) {
+    // Dates and times: explicit pattern, else the style already in the cell, else the source style.
+    let pattern: string;
+    if (override?.kind === 'temporal') pattern = override.pattern;
+    else {
+      const existing = inner.startsWith('=') ? null : parseTemporal(inner, pctx);
+      pattern = existing && existing.kind === v.kind ? existing.pattern : (v.tpat ?? defaultPattern(v.kind, loc));
+    }
+    body = formatTemporal(v.v, pattern, loc);
+    return open + body + close;
+  }
   switch (v.k) {
     case 'err':
       body = v.code;
@@ -960,6 +1252,10 @@ export function renderValue(
       break;
     case 'num': {
       let fmt: NumFormat;
+      if (override?.kind === 'temporal') {
+        body = '#VALUE!';
+        break;
+      }
       if (override?.kind === 'full') {
         fmt = override.format;
       } else {

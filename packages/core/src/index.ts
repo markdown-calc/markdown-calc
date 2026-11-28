@@ -1,4 +1,4 @@
-import { evaluateTable, findCalcBlock, tableDecimal, type CalcBlock, type CalcOptions, type Diagnostic } from './calc.ts';
+import { evaluateTable, findCalcBlock, tableDecimal, tableLocale, type CalcBlock, type CalcOptions, type Diagnostic } from './calc.ts';
 import { findChartDirectives, renderChart, type ChartTable } from './chart.ts';
 import { findTables, renderTable } from './table.ts';
 
@@ -158,7 +158,12 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
     if (!block && !hasFormulaCells) {
       chartTables.push({
         start: table.start,
-        data: { rows: table.rows, summaryRows: new Set(), dec: tableDecimal(table, {}, opts) },
+        data: {
+          rows: table.rows,
+          summaryRows: new Set(),
+          dec: tableDecimal(table, {}, opts),
+          temporal: { loc: tableLocale({}, opts).loc, slashOrder: null },
+        },
       });
       continue;
     }
@@ -176,7 +181,7 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
     chartTables.push({
       start: table.start,
       name: block?.attrs['name'],
-      data: { rows: res.rows, summaryRows: res.summaryRows, dec: res.dec },
+      data: { rows: res.rows, summaryRows: res.summaryRows, dec: res.dec, temporal: res.temporal },
     });
 
     const newTable = renderTable({ ...table, rows: res.rows }, res.changedRows);

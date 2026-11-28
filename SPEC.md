@@ -60,22 +60,26 @@ Text after `calc` on the first line of the multi-line form holds attributes:
 |-------------|----------------------------------------------------------------------------|
 | `decimal=,` | Decimal separator of the table (`,` or `.`), see 5.1.                       |
 | `thousands=space` | Thousands separator for results that have none of their own (5.2). `space`, `,`, `.`, `'` or `none`. |
+| `locale=fi-FI` | Locale for number and date formats (section 6.2).                        |
+| `today=2026-11-30` | Value of `TODAY()` and `NOW()` (section 6.7).                           |
 | `name=x`    | Name used by `<!-- chart table=x -->`.                                     |
 
 Lines starting with `#` or `//` are comments.
 
-A table without a calc block is never modified, unless it contains formula cells (section 6).
+A table without a calc block is never modified, unless it contains formula cells (section 7).
 
 ### 2.0 Document defaults
 
-`decimal` and `thousands` can be set for the whole document in YAML front matter. A calc
-block attribute overrides the document default for its table.
+`decimal`, `thousands`, `locale` and `today` can be set for the whole document in YAML front
+matter. A calc block attribute overrides the document default for its table.
 
 ```yaml
 ---
 mdcalc:
+  locale: fi-FI
   decimal: ","
   thousands: space
+  today: 2026-11-30
 ---
 ```
 
@@ -153,7 +157,7 @@ row.)
 * Column formulas are applied to data rows only, so a "Total" row does not get the
   per-row formula.
 * A column range such as `B:B` (or `[Qty]:[Qty]`) covers the data rows of that column.
-* Charts plot data rows only (section 7).
+* Charts plot data rows only (section 8).
 
 ```````````````````````````````` example
 | Item   | Qty | Price | Total |
@@ -350,12 +354,16 @@ Function names are case-insensitive.
 | `SUMIFS(sum_range, range1, crit1, ...)` | Sum where every range matches its criterion. |
 | `COUNTIFS(range1, crit1, ...)` | Count where every range matches. |
 | `AVERAGEIFS(avg_range, range1, crit1, ...)` | Average where every range matches. |
+| `TEXT(value, pattern)` | The value formatted with a number or date pattern, as text. |
+
+Date and time functions are listed in section 6.6.
 
 Arguments may mix ranges and single values: `SUM(B2:B4, D2, 10)`.
 
 A **criterion** is a number (equal to), or a string: `">10"`, `"<=5"`, `"<>0"`, `"=Done"`,
 `"Done"`, `"A*"` (wildcards `*` and `?`, case-insensitive), `""` (empty) or `"<>"` (not empty).
-Numbers in criteria may use the table's decimal separator.
+Numbers in criteria may use the table's decimal separator, and dates may be written as in
+cells: `">=2026-12-01"`.
 
 ```````````````````````````````` example
 | Project | Status | Hours | Cost |
@@ -475,7 +483,7 @@ diagnostic.
 | `#REF!` | Reference outside the table. |
 | `#CYCLE!` | Circular reference. |
 | `#NUM!` | Result is not a finite number. |
-| `#ERROR!` | A formula cell (section 6) could not be parsed. |
+| `#ERROR!` | A formula cell (section 7) could not be parsed. |
 
 ```````````````````````````````` example
 | a | b | a / b | a * 2 |
@@ -560,9 +568,10 @@ A value with a `%` suffix is divided by 100: `24 %` is 0.24.
 
 The decimal separator of a table is `,` or `.`:
 
-1. the `decimal` attribute, if given;
-2. otherwise detected from the body cells: a cell like `4,50` votes for `,` and `4.50` for `.`;
-3. otherwise the processor default (`.`; the reference CLI has `--decimal`).
+1. the `decimal` attribute of the calc block, then of the front matter;
+2. otherwise the decimal separator of the table's locale (section 6.2), if one is set;
+3. otherwise detected from the body cells: a cell like `4,50` votes for `,` and `4.50` for `.`;
+4. otherwise the processor default (`.`; the reference CLI has `--decimal`).
 
 Thousands separators may be a space, a no-break space, a narrow no-break space, or the
 separator that is not the decimal separator (`.` for `,` and `,` or `'` for `.`).
@@ -580,8 +589,8 @@ Without an explicit format, a result is written:
 * with the table's decimal separator.
 * as a percentage if the target cell already holds a percentage.
 * with digit grouping if the target cell or a referenced value uses it; otherwise with the
-  calc block's `thousands` attribute; otherwise with the first grouping separator used by any
-  number in the table.
+  `thousands` attribute (calc block, then front matter); otherwise with the grouping separator
+  of the locale; otherwise with the first grouping separator used by any number in the table.
 
 ```````````````````````````````` example
 | Item | Qty | Price | Total |
@@ -673,7 +682,244 @@ D = A / SUM(A2:A3) :: 0.0 %
 -->
 ````````````````````````````````
 
-## 6. Formula cells
+## 6. Dates and times
+
+### 6.1 Values
+
+Dates and times are numbers of days, as in spreadsheets, with a kind that controls how they are
+written and combined:
+
+| Kind | Value | Example cell |
+|---|---|---|
+| date | whole days since 1970-01-01 | `2026-11-30`, `30.11.2026` |
+| time | fraction of a day (0.5 = noon) | `14:30`, `2:30 PM` |
+| datetime | days plus fraction | `2026-11-30T14:30`, `30.11.2026 14.30` |
+| duration | days, may exceed one day or be negative | `37:30`, `-1:15` |
+
+There are no time zones: values are wall-clock dates and times.
+
+### 6.2 Locale
+
+The `locale` attribute (calc block, then front matter, then the processor option) is a BCP 47
+tag such as `fi-FI`, `en-US` or `de-DE`. It sets, unless set more specifically:
+
+* the decimal and thousands separators (section 5),
+* the order of numeric dates written with `/` (`en-US` month first, `en-GB` day first),
+* whether times may be written with a dot (`fi-FI`: `14.30`),
+* the default patterns for writing dates, times and durations,
+* month and weekday names.
+
+Implementations derive these from the Unicode CLDR data (in JavaScript, `Intl`). For example:
+
+| Locale | Date | Time | Duration | Decimal | Thousands |
+|---|---|---|---|---|---|
+| (none) | `yyyy-mm-dd` | `hh:mm` | `[h]:mm` | detected | detected |
+| `fi-FI` | `d.m.yyyy` | `h.mm` | `[h].mm` | `,` | space |
+| `en-US` | `m/d/yyyy` | `h:mm AM/PM` | `[h]:mm` | `.` | `,` |
+| `en-GB` | `dd/mm/yyyy` | `h:mm` | `[h]:mm` | `.` | `,` |
+| `de-DE` | `d.m.yyyy` | `h:mm` | `[h]:mm` | `,` | `.` |
+
+### 6.3 Reading dates and times
+
+A cell that is not a number (section 5.1) is read as a date or time if it is one of:
+
+* an ISO date `2026-11-30`, optionally followed by `T` or a space and a time;
+* a numeric date with dots or dashes, day first: `30.11.2026`, `1.2.26`; or year first
+  `2026.11.30`;
+* a numeric date with slashes, when the order is known from the locale or from the table
+  (a part greater than 12 must be the day): `11/30/2026`, `30/11/2026`;
+* a time `h:mm` or `h:mm:ss`, optionally with `AM`/`PM`; with a dot (`14.30`) only in locales
+  that write times that way;
+* a duration: a time whose hours are 24 or more, or that has a minus sign: `37:30`, `-0:45`.
+
+The cell's style is remembered as a pattern for writing results (section 6.5). A two-digit day,
+month or hour counts as zero-padded only if it starts with `0`: `05.02.2026` is `dd.mm.yyyy`,
+but `18.12.2026` is `d.m.yyyy`, so results such as `1.2.2027` are not padded.
+
+Two-digit years 00–29 are 2000–2029, 30–99 are 1930–1999. Invalid dates such as `31.2.2026`
+are text.
+
+### 6.4 Arithmetic
+
+| Expression | Result |
+|---|---|
+| date ± number | date (number of days) |
+| date − date | number of days |
+| date + time | datetime |
+| datetime ± number, time or duration | datetime |
+| datetime − datetime, time − time | duration |
+| time + time or duration, duration ± time | kind of the left operand |
+| duration ± duration | duration |
+| duration ÷ number | duration |
+| any other `*`, `/`, `^` | plain number, so `duration * 24` gives hours |
+
+When a clock time and a duration are combined, the **left operand decides** the kind, because
+a cell such as `0:30` may be meant either way: `9:00 AM + TIME(2, 0, 0)` is the clock time
+`11:00 AM`, while in a timesheet `Out - In - Break` the first subtraction gives a duration and
+subtracting the break (`0:30`, read as a time) keeps it a duration. Multiplication gives a plain
+number on purpose, so that `Worked * 24` is a number of hours and `Hours * Rate` an amount;
+division of a duration by a number stays a duration (`Total / 5` is the average per day).
+
+`SUM` of times and durations is a duration. `AVERAGE`, `MIN`, `MAX` and `MEDIAN` of values of
+one kind keep that kind. Comparisons compare the underlying numbers.
+
+### 6.5 Writing dates and times
+
+A date or time result is written with the first of:
+
+1. the pattern after `::` in the statement;
+2. the pattern of the date or time already in the target cell, if it has the same kind;
+3. the pattern of the value it was computed from (`B + 30` keeps the style of `B`);
+4. the locale's default pattern (section 6.2).
+
+Patterns use Excel tokens:
+
+| Token | Meaning | Example (fi-FI / en-US) |
+|---|---|---|
+| `d`, `dd` | day of month, `dd` with leading zero | `5`, `05` |
+| `ddd`, `dddd` | weekday name, short and long | `ma` / `Mon`, `maanantai` / `Monday` |
+| `m`, `mm` | month, `mm` with leading zero | `2`, `02` |
+| `mmm`, `mmmm` | month name, short and long | `marras` / `Nov`, `marraskuu` / `November` |
+| `yy`, `yyyy` | year | `26`, `2026` |
+| `h`, `hh` | hour (0–23, or 1–12 with `AM/PM`) | `9`, `09` |
+| `m`, `mm` after `h` or before `s` | minutes | `5`, `05` |
+| `ss` | seconds | `07` |
+| `[h]` | elapsed hours in a duration | `37` |
+| `AM/PM`, `am/pm` | half of the day | `PM` |
+| `"text"`, `\x` | literal text | |
+
+A month name next to a day number uses the grammatical form for dates where the language has one
+(Finnish `30. marraskuuta`, but `marraskuu 2026`).
+
+A date pattern on a plain number, or a number format on a date, is an error (`#VALUE!`), so
+`WEEKDAY(B) :: dddd` is reported instead of printing a wrong name; write `B :: dddd`.
+
+### 6.6 Functions
+
+| Function | Result |
+|---|---|
+| `DATE(y, m, d)` | Date; months and days overflow like Excel (`DATE(2026, 13, 1)` is 1 Jan 2027). |
+| `TIME(h, m, s)` | Time of day (wraps at 24 hours). |
+| `TODAY()`, `NOW()` | Current date / datetime (section 6.7). |
+| `YEAR(d)`, `MONTH(d)`, `DAY(d)` | Parts of a date. |
+| `HOUR(t)`, `MINUTE(t)`, `SECOND(t)` | Parts of a time. |
+| `WEEKDAY(d, [type])` | Weekday number as in Excel: type 1 (default) Sunday = 1 … Saturday = 7; type 2 Monday = 1 … Sunday = 7; type 3 Monday = 0 … Sunday = 6; types 11–17 make Monday … Sunday day 1. |
+| `ISOWEEKNUM(d)` | ISO 8601 week number. |
+| `EDATE(d, n)` | The date `n` months later, clamped to the end of the month (31 Jan + 1 → 28 Feb). |
+| `EOMONTH(d, n)` | Last day of the month `n` months later. |
+| `DAYS(end, start)` | Number of days between two dates. |
+| `DATEDIF(start, end, unit)` | Whole `"Y"` years, `"M"` months or `"D"` days; `"YM"`, `"MD"`, `"YD"` ignore the larger units. |
+| `NETWORKDAYS(start, end, [holidays])` | Working days (Mon–Fri) from start to end inclusive, minus holidays (a range of dates). |
+| `WORKDAY(start, n, [holidays])` | The date `n` working days after start. |
+| `TEXT(value, pattern)` | The value formatted with a date or number pattern, as text. |
+
+`WEEKDAY` deliberately does not depend on the locale: the same formula gives the same number in
+every document.
+
+### 6.7 TODAY and NOW
+
+A processor must give the same output when run twice, so `TODAY()` and `NOW()` use a fixed value:
+the `today` attribute (calc block, then front matter, then the processor option, `--today` in
+the reference CLI). It is an ISO date or datetime, or `now` for the system clock, in which case
+the file changes from day to day. Without it, `TODAY()` and `NOW()` are `#VALUE!` errors.
+
+### 6.8 Examples
+
+A project schedule in Finnish formats:
+
+```````````````````````````````` example
+| Task | Start | End | Days | Workdays | Follow-up | Weekday | No. | Week |
+|---|---|---|---|---|---|---|---|---|
+| Design | 1.12.2026 | 18.12.2026 | | | | | | |
+| Build | 7.1.2027 | 26.2.2027 | | | | | | |
+<!-- calc locale=fi-FI
+D = C - B
+E = NETWORKDAYS(B, C)
+F = EDATE(C, 1)
+G = B :: dddd
+H = WEEKDAY(B, 2)
+I = ISOWEEKNUM(B)
+-->
+.
+| Task | Start | End | Days | Workdays | Follow-up | Weekday | No. | Week |
+|---|---|---|---|---|---|---|---|---|
+| Design | 1.12.2026 | 18.12.2026 | 17 | 14 | 18.1.2027 | tiistai | 2 | 49 |
+| Build | 7.1.2027 | 26.2.2027 | 50 | 37 | 26.3.2027 | torstai | 4 | 1 |
+<!-- calc locale=fi-FI
+D = C - B
+E = NETWORKDAYS(B, C)
+F = EDATE(C, 1)
+G = B :: dddd
+H = WEEKDAY(B, 2)
+I = ISOWEEKNUM(B)
+-->
+````````````````````````````````
+
+A timesheet: clock times subtract to durations, and the total runs past 24 hours:
+
+```````````````````````````````` example
+| Day | In | Out | Break | Worked |
+|---|---|---|---|---|
+| Mon | 8:00 | 16:30 | 0:30 | |
+| Tue | 7:45 | 17:15 | 0:30 | |
+| Wed | 6:00 | 18:00 | 0:00 | |
+| Thu | 6:00 | 18:00 | 0:00 | |
+| Total | | | | |
+| Hours | | | | |
+<!-- calc
+E = C - B - D
+E6 = SUM(E:E)
+E7 = E6 * 24
+-->
+.
+| Day | In | Out | Break | Worked |
+|---|---|---|---|---|
+| Mon | 8:00 | 16:30 | 0:30 | 8:00 |
+| Tue | 7:45 | 17:15 | 0:30 | 9:00 |
+| Wed | 6:00 | 18:00 | 0:00 | 12:00 |
+| Thu | 6:00 | 18:00 | 0:00 | 12:00 |
+| Total | | | | 41:00 |
+| Hours | | | | 41 |
+<!-- calc
+E = C - B - D
+E6 = SUM(E:E)
+E7 = E6 * 24
+-->
+````````````````````````````````
+
+US formats, names and a fixed `TODAY()` from front matter:
+
+```````````````````````````````` example
+---
+mdcalc: { locale: en-US, today: 2026-11-30 }
+---
+
+| Order | Placed | Ships | Due | Age (days) | Call at |
+|---|---|---|---|---|---|
+| 1001 | 11/27/2026 | | | | 9:00 AM |
+| 1002 | 11/30/2026 | | | | 1:30 PM |
+<!-- calc
+C = WORKDAY(B, 2) :: dddd, mmmm d
+D = B + 30
+E = TODAY() - B
+-->
+.
+---
+mdcalc: { locale: en-US, today: 2026-11-30 }
+---
+
+| Order | Placed | Ships | Due | Age (days) | Call at |
+|---|---|---|---|---|---|
+| 1001 | 11/27/2026 | Tuesday, December 1 | 12/27/2026 | 3 | 9:00 AM |
+| 1002 | 11/30/2026 | Wednesday, December 2 | 12/30/2026 | 0 | 1:30 PM |
+<!-- calc
+C = WORKDAY(B, 2) :: dddd, mmmm d
+D = B + 30
+E = TODAY() - B
+-->
+````````````````````````````````
+
+## 7. Formula cells
 
 For convenience a formula can be typed straight into a cell, spreadsheet style, starting with
 `=`. The processor moves it into the calc block as a cell formula (creating the block if needed)
@@ -713,7 +959,7 @@ B4 = SUM(B2:B3)
 -->
 ````````````````````````````````
 
-## 7. Charts
+## 8. Charts
 
 A chart directive is a one-line HTML comment starting with `chart`. It plots the nearest table
 above it, or the table whose calc block has `name=…` when `table=…` is given.
@@ -734,6 +980,8 @@ above it, or the table whose calc block has `name=…` when `table=…` is given
 | `horizontal` | `true` for horizontal bars. |
 | `rows` | `all` to include summary rows, or a row range such as `2:5`. Default: data rows. |
 | `showdata` | `true` to show values in a pie chart. |
+
+Values that are durations or times (`7:30`) are plotted in hours.
 | `table` | Name of the table to plot. |
 
 The processor writes a fenced `mermaid` block directly below the directive and replaces that
@@ -822,7 +1070,7 @@ pie showData title Time
 ```
 ````````````````````````````````
 
-## 8. What is not processed
+## 9. What is not processed
 
 Tables and directives inside fenced code blocks are ignored, as are tables indented by four or
 more spaces. Tables inside block quotes and list items are not supported in this version.
@@ -841,7 +1089,7 @@ more spaces. Tables inside block quotes and list items are not supported in this
 ~~~
 ````````````````````````````````
 
-## 9. Compatibility notes
+## 10. Compatibility notes
 
 * Mermaid `xychart-beta` does not draw a legend, so series are told apart by type
   (bar/line) and order.
@@ -849,4 +1097,4 @@ more spaces. Tables inside block quotes and list items are not supported in this
   break the calc block. Keeping the block on its own lines directly below the table works in
   the common editors.
 * Planned: reading Advanced Tables / Org-mode `TBLFM` formulas, cross-table references,
-  date arithmetic.
+  reading month names in cells (`30 Nov 2026`).

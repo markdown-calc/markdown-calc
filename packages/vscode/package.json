@@ -79,6 +79,16 @@
           "default": ".",
           "description": "Decimal separator for tables whose decimal separator is not set (calc block `decimal=` or front matter) and cannot be detected from the numbers."
         },
+        "mdcalc.locale": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Locale for number and date formats when a table or document does not set one (`locale=` in the calc block or `mdcalc: { locale: … }` in front matter), for example `fi-FI`, `en-US`, `de-DE`. Empty: ISO dates (`2026-11-30`) and the decimal separator detected from the table."
+        },
+        "mdcalc.today": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Value of `TODAY()` and `NOW()` when the document does not set `today`: an ISO date such as `2026-11-30`, or `now` for the system clock (the file then changes from day to day). Empty: `TODAY()` is an error unless the document fixes the date."
+        },
         "mdcalc.diagnostics": {
           "type": "boolean",
           "default": true,

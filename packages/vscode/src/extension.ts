@@ -9,6 +9,8 @@ function config() {
   return {
     recalculateOnSave: c.get<boolean>('recalculateOnSave', true),
     decimal: c.get<DecimalSep>('decimal', '.'),
+    locale: c.get<string>('locale', '').trim(),
+    today: c.get<string>('today', '').trim(),
     diagnostics: c.get<boolean>('diagnostics', true),
     codeLens: c.get<boolean>('codeLens', true),
     grid: c.get<boolean>('grid', true),
@@ -21,14 +23,19 @@ function isMarkdown(doc: vscode.TextDocument): boolean {
 
 /** Caches the analysis of a document version so hover, lenses and diagnostics share one run. */
 class Analyzer {
-  private cache = new WeakMap<vscode.TextDocument, { version: number; decimal: DecimalSep; result: Result }>();
+  private cache = new WeakMap<vscode.TextDocument, { version: number; settings: string; result: Result }>();
 
   analyze(doc: vscode.TextDocument): Result {
-    const decimal = config().decimal;
+    const { decimal, locale, today } = config();
+    const settings = JSON.stringify([decimal, locale, today]);
     const hit = this.cache.get(doc);
-    if (hit && hit.version === doc.version && hit.decimal === decimal) return hit.result;
-    const result = processMarkdown(doc.getText(), { decimal });
-    this.cache.set(doc, { version: doc.version, decimal, result });
+    if (hit && hit.version === doc.version && hit.settings === settings) return hit.result;
+    const result = processMarkdown(doc.getText(), {
+      decimal,
+      ...(locale ? { locale } : {}),
+      ...(today ? { today } : {}),
+    });
+    this.cache.set(doc, { version: doc.version, settings, result });
     return result;
   }
 }

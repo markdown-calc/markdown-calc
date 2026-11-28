@@ -1,6 +1,7 @@
 import { colIndex } from './formula.ts';
 import { parseNumber, type DecimalSep } from './number.ts';
 import { plainText } from './text.ts';
+import { parseTemporal, type ParseContext } from './datetime.ts';
 import { columnResolver, parseAttrs, type Diagnostic } from './calc.ts';
 
 export interface ChartDirective {
@@ -17,6 +18,8 @@ export interface ChartTable {
   rows: string[][];
   summaryRows: Set<number>;
   dec: DecimalSep;
+  /** Parses dates/times; durations and times are plotted in hours. */
+  temporal?: ParseContext;
 }
 
 const DIRECTIVE_RE = /^(\s{0,3})<!--\s*chart\b(.*?)-->\s*$/i;
@@ -114,8 +117,11 @@ export function renderChart(d: ChartDirective, table: ChartTable | undefined): {
   }
 
   const value = (r: number, c: number): number | null => {
-    const p = parseNumber(plainText(table.rows[r]?.[c] ?? ''), table.dec);
-    return p ? p.value : null;
+    const text = plainText(table.rows[r]?.[c] ?? '');
+    const p = parseNumber(text, table.dec);
+    if (p) return p.value;
+    const t = table.temporal ? parseTemporal(text, table.temporal) : null;
+    return t && (t.kind === 'duration' || t.kind === 'time') ? t.value * 24 : null;
   };
   const isNumericColumn = (c: number) =>
     rowIdx.some((r) => value(r, c) !== null) &&

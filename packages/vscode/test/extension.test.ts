@@ -410,3 +410,10 @@ test('grid letters fall back to the delimiter row', () => {
     ],
   );
 });
+
+test('locale and today settings reach the engine', async () => {
+  const state = loadExtension({ locale: 'fi-FI', today: '2026-11-30' });
+  const doc = new FakeDocument('| a | b |\n|---|---|\n| | |\n<!-- calc\nA2 = TODAY()\nB2 = A2 :: dddd\n-->\n');
+  await save(state, doc);
+  assert.match(doc.text, /\| 30\.11\.2026 \| maanantai \|/);
+});

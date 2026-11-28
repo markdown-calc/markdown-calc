@@ -14,6 +14,8 @@ Options:
   -w, --write            Write results back to the files
   -c, --check            Do not write; fail if anything would change or has errors
   -d, --decimal <,|.>    Decimal separator when a table does not reveal it (default ".")
+  -l, --locale <tag>     Locale for number and date formats, e.g. fi-FI, en-US, de-DE
+  -t, --today <date>     Value of TODAY()/NOW(): an ISO date (2026-11-30) or "now"
   -q, --quiet            Do not print diagnostics
   -h, --help             Show this help
   -v, --version          Show version
@@ -28,6 +30,8 @@ function main(): number {
         write: { type: 'boolean', short: 'w' },
         check: { type: 'boolean', short: 'c' },
         decimal: { type: 'string', short: 'd' },
+        locale: { type: 'string', short: 'l' },
+        today: { type: 'string', short: 't' },
         quiet: { type: 'boolean', short: 'q' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },
@@ -69,7 +73,11 @@ function main(): number {
       exit = 2;
       continue;
     }
-    const res = processMarkdown(src, decimal ? { decimal } : {});
+    const res = processMarkdown(src, {
+      ...(decimal ? { decimal } : {}),
+      ...(values.locale ? { locale: values.locale } : {}),
+      ...(values.today ? { today: values.today } : {}),
+    });
     if (!values.quiet) {
       for (const d of res.diagnostics) process.stderr.write(`${name}:${d.line}: ${d.severity}: ${d.message}\n`);
     }

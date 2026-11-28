@@ -71,6 +71,8 @@ instead of the value anywhere else. mdcalc aims to be the shared, editor-indepen
 | `F = SUM(B@:E@)` | Row total: `B@` is column B on the row being calculated |
 | `B6:E6 = SUM(@:@)` | Column totals: `@` is the column being calculated |
 | `C9 = SUMIF(B2:B8, "Done", C2:C8)` | Conditional sum (criteria `">10"`, `"<>x"`, `"A*"`, …) |
+| `D = C - B` | Days between two dates; `C - B` on clock times gives a duration |
+| `E = B :: dddd d.m.yyyy` | Date pattern with locale month and weekday names |
 
 Functions:
 
@@ -80,6 +82,10 @@ Functions:
 * Rounding and math: `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `INT`, `CEILING`, `FLOOR`, `MOD`,
   `POWER`, `SQRT`, `ABS`, `SIGN`
 * Logic: `IF`, `IFERROR`, `AND`, `OR`, `NOT`
+* Dates and times: `DATE`, `TIME`, `TODAY`, `NOW`, `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`,
+  `SECOND`, `WEEKDAY`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`, `DAYS`, `DATEDIF`, `NETWORKDAYS`,
+  `WORKDAY`
+* Text: `TEXT`
 
 Operators: `+ - * / ^ %`, comparisons, `&`.
 
@@ -93,8 +99,9 @@ The decimal separator of a table is chosen in this order:
 
 1. `<!-- calc decimal=, -->`: the calc block attribute,
 2. front matter for the whole document,
-3. detected from the table's numbers (`4,50` → comma),
-4. the tool default (`--decimal` in the CLI, `mdcalc.decimal` in VS Code, otherwise `.`).
+3. the locale (`locale=fi-FI`, see [Dates and times](#dates-and-times)),
+4. detected from the table's numbers (`4,50` → comma),
+5. the tool default (`--decimal` in the CLI, `mdcalc.decimal` in VS Code, otherwise `.`).
 
 ```yaml
 ---
@@ -107,6 +114,28 @@ mdcalc:
 Numbers *inside formulas* always use `.` (`B * 1.24`), because `,` separates function
 arguments.
 
+## Dates and times
+
+Cells such as `2026-11-30`, `30.11.2026`, `11/30/2026`, `14:30`, `2:30 PM` and `37:30` are
+dates, times and durations. They work with ordinary arithmetic (`End - Start` is a number of
+days, `Out - In` a duration) and are written back in the table's style or with a pattern such
+as `:: dddd d. mmmm yyyy`.
+
+A **locale** sets number formats, the order of slash dates, dotted times (`14.30`), default
+patterns and month and weekday names, from the Unicode CLDR data built into Node.js:
+
+```markdown
+<!-- calc locale=fi-FI
+D = C - B
+E = B :: dddd d. mmmm yyyy      → maanantai 30. marraskuuta 2026
+-->
+```
+
+`TODAY()` and `NOW()` use a fixed date (`today=2026-11-30` in the calc block or front matter,
+or `--today`) so that the file does not change from day to day. `WEEKDAY` numbers days exactly
+like Excel (default Sunday = 1; `WEEKDAY(d, 2)` makes Monday 1). See
+[SPEC.md §6](SPEC.md#6-dates-and-times).
+
 ## Charts
 
 ```markdown
@@ -115,7 +144,8 @@ arguments.
 ```
 
 Charts plot the nearest table above (or `table=name`), skip summary rows, and are regenerated
-on every run. See [SPEC.md §7](SPEC.md#7-charts) for all attributes.
+on every run. Durations are plotted in hours. See [SPEC.md §8](SPEC.md#8-charts) for all
+attributes.
 
 ## VS Code
 
@@ -136,6 +166,8 @@ mdcalc report.md                 # print the recalculated file
 mdcalc --write docs/*.md         # update files in place
 mdcalc --check docs/*.md         # CI: exit 1 if out of date or a formula has errors
 mdcalc --decimal , report.md     # default decimal separator when a table doesn't show one
+mdcalc --locale fi-FI report.md  # default locale for number and date formats
+mdcalc --today 2026-11-30 a.md   # value of TODAY() and NOW() (or "now")
 ```
 
 Diagnostics are printed as `file:line: error: message`.
@@ -178,6 +210,7 @@ node packages/core/src/cli.ts examples/report.md
 - [x] Mermaid charts (bar, line, pie)
 - [x] VS Code extension: recalculate on save, hover to see formulas, diagnostics
 - [x] Conditional and statistical functions, this-row / this-column ranges, front matter defaults
+- [x] Dates, times and durations with locale formats
 - [ ] Publish to npm and the VS Code Marketplace
 - [ ] Read Advanced Tables / Org-mode `TBLFM` formulas
 - [ ] Cross-table references (`costs!B6`)
