@@ -24,7 +24,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test test/",
-    "mdcalc": "node src/cli.ts"
+    "mdcalc": "node src/cli.ts",
+    "test:compat": "node --test test/compat/libreoffice.compat.ts"
   },
   "keywords": [
     "markdown",

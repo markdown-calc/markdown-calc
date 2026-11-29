@@ -15,6 +15,17 @@ function calc(formula: string, values: string[] = ['4', '1', '10', 'x', ''], lab
 }
 
 const cases: [string, string, string[]?, string[]?][] = [
+  // Precedence as in OpenFormula and Excel
+  ['-2^2', '4'],
+  ['2^3^2', '64'],
+  ['2^-1', '0.5'],
+  ['"a"&1+2', 'a3'],
+  ['1+2&"x"', '3x'],
+  // Spreadsheet syntax: ; separators, $ absolute references, TRUE()
+  ['SUM($A$2;A3)', '5'],
+  ['SUM(A$2:$A4)', '15'],
+  ['IF(A2>3;"big";"small")', 'big'],
+  ['TRUE()+FALSE()+TRUE', '2'],
   ['SUM(A2:A6)', '15'],
   ['AVERAGE(A2:A6)', '5'],
   ['COUNT(A2:A6)', '3'],

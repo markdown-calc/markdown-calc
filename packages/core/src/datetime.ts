@@ -2,7 +2,8 @@
  * Dates, times and durations.
  *
  * Values are numbers of days, like in spreadsheets:
- * - date:      whole days since 1970-01-01
+ * - date:      whole days since 1899-12-30 (the serial numbers of Excel and LibreOffice:
+ *                2026-11-30 is 46356; the same as Excel for every date from 1900-03-01)
  * - time:      fraction of a day (0.5 = 12:00)
  * - datetime:  days + fraction
  * - duration:  days (1.5 = 36 hours), may exceed one day or be negative
@@ -39,6 +40,9 @@ export interface LocaleInfo {
 
 export const MS_PER_DAY = 86_400_000;
 
+/** Days from 1899-12-30 (day 0) to 1970-01-01, the Unix epoch. */
+export const UNIX_EPOCH_DAY = 25569;
+
 // ---------------------------------------------------------------------------
 // Calendar arithmetic (proleptic Gregorian, H. Hinnant's algorithms)
 
@@ -49,11 +53,11 @@ export function daysFromCivil(y: number, m: number, d: number): number {
   const mp = (m + 9) % 12;
   const doy = Math.floor((153 * mp + 2) / 5) + d - 1;
   const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
-  return era * 146097 + doe - 719468;
+  return era * 146097 + doe - 719468 + UNIX_EPOCH_DAY;
 }
 
 export function civilFromDays(z: number): { y: number; m: number; d: number } {
-  z = Math.floor(z) + 719468;
+  z = Math.floor(z) - UNIX_EPOCH_DAY + 719468;
   const era = Math.floor(z / 146097);
   const doe = z - era * 146097;
   const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
@@ -70,7 +74,8 @@ export function daysInMonth(y: number, m: number): number {
 
 /** ISO weekday: Monday = 1 … Sunday = 7. */
 export function isoWeekday(days: number): number {
-  return ((((Math.floor(days) + 3) % 7) + 7) % 7) + 1;
+  // Day 0 (1899-12-30) was a Saturday (ISO 6).
+  return ((((Math.floor(days) + 5) % 7) + 7) % 7) + 1;
 }
 
 /** Excel WEEKDAY numbering. Returns null for an unknown type. */
@@ -480,7 +485,7 @@ function intlName(tag: string | undefined, days: number, opts: Intl.DateTimeForm
   const key = `${tag}|${days}|${JSON.stringify(opts)}|${inContext}`;
   const hit = nameCache.get(key);
   if (hit) return hit;
-  const date = Math.floor(days) * MS_PER_DAY;
+  const date = (Math.floor(days) - UNIX_EPOCH_DAY) * MS_PER_DAY;
   const locale = tag ?? 'en';
   let name: string;
   if (opts.month && inContext) {
@@ -502,7 +507,7 @@ const two = (n: number) => String(n).padStart(2, '0');
 export function formatTemporal(value: number, pattern: string, loc: LocaleInfo): string {
   const tokens = tokenize(pattern);
   const hasElapsed = tokens.some((t) => (t.t === 'h' || t.t === 'm' || t.t === 's') && 'elapsed' in t && t.elapsed);
-  // Durations ([h]) show a sign; dates before 1970 are simply negative day numbers.
+  // Durations ([h]) show a sign; dates before 1899-12-30 are simply negative day numbers.
   const negative = value < 0 && hasElapsed;
   const v = negative ? -value : value;
   // Round to whole seconds once, so 14:29:59.9999 shows as 14:30.

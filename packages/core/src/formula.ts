@@ -128,7 +128,7 @@ interface Tok {
 }
 
 const OPS2 = ['<=', '>=', '<>', '!=', '=='];
-const OPS1 = '+-*/^%(),:<>=&@';
+const OPS1 = '+-*/^%(),;:<>=&@';
 
 function lex(src: string): Tok[] {
   const toks: Tok[] = [];
@@ -193,6 +193,13 @@ function lex(src: string): Tok[] {
       if (src[j + 1] !== '!') throw new FormulaSyntaxError(`Expected ! after table name '${v}'`);
       toks.push({ k: 'table', v, pos: i });
       i = j + 2;
+      continue;
+    }
+    // Absolute references from spreadsheets ($A$1, A$1, $A1, $A): the $ signs are ignored.
+    const absolute = /^(?:\$([A-Za-z]{1,3})\$?(\d*)|([A-Za-z]{1,3})\$(\d+))(?![\p{L}\p{N}_(])/u.exec(rest);
+    if (absolute) {
+      toks.push({ k: 'id', v: (absolute[1] ?? absolute[3]!) + (absolute[2] ?? absolute[4] ?? ''), pos: i });
+      i += absolute[0].length;
       continue;
     }
     const table = /^([\p{L}_][\p{L}\p{N}_-]*)!(?!=)/u.exec(rest);
@@ -267,20 +274,32 @@ class Parser {
     throw new FormulaSyntaxError(`Unexpected '${t.v}'`);
   }
 
+  // Precedence, lowest first, as in OpenFormula and Excel:
+  // comparison, &, + -, * /, ^ (left-associative), prefix + -, postfix %.
+  // So -2^2 is 4, 2^3^2 is 64 and "a"&1+2 is "a3".
   expr(): Node {
-    let l = this.add();
+    let l = this.concat();
     while (this.isOp('=', '==', '<>', '!=', '<', '>', '<=', '>=')) {
       let op = this.next().v;
       if (op === '==') op = '=';
       if (op === '!=') op = '<>';
-      l = { t: 'bin', op, l, r: this.add() };
+      l = { t: 'bin', op, l, r: this.concat() };
+    }
+    return l;
+  }
+
+  concat(): Node {
+    let l = this.add();
+    while (this.isOp('&')) {
+      this.next();
+      l = { t: 'bin', op: '&', l, r: this.add() };
     }
     return l;
   }
 
   add(): Node {
     let l = this.mul();
-    while (this.isOp('+', '-', '&')) {
+    while (this.isOp('+', '-')) {
       const op = this.next().v;
       l = { t: 'bin', op, l, r: this.mul() };
     }
@@ -288,10 +307,19 @@ class Parser {
   }
 
   mul(): Node {
-    let l = this.unary();
+    let l = this.pow();
     while (this.isOp('*', '/')) {
       const op = this.next().v;
-      l = { t: 'bin', op, l, r: this.unary() };
+      l = { t: 'bin', op, l, r: this.pow() };
+    }
+    return l;
+  }
+
+  pow(): Node {
+    let l = this.unary();
+    while (this.isOp('^')) {
+      this.next();
+      l = { t: 'bin', op: '^', l, r: this.unary() };
     }
     return l;
   }
@@ -301,16 +329,7 @@ class Parser {
       const op = this.next().v as '-' | '+';
       return { t: 'unary', op, e: this.unary() };
     }
-    return this.pow();
-  }
-
-  pow(): Node {
-    const base = this.postfix();
-    if (this.isOp('^')) {
-      this.next();
-      return { t: 'bin', op: '^', l: base, r: this.unary() };
-    }
-    return base;
+    return this.postfix();
   }
 
   postfix(): Node {
@@ -339,6 +358,16 @@ class Parser {
       this.expectOp(')');
       return e;
     }
+    if (
+      t.k === 'id' &&
+      /^(TRUE|FALSE)$/i.test(t.v) &&
+      this.toks[this.i + 1]?.v === '(' &&
+      this.toks[this.i + 2]?.v === ')'
+    ) {
+      // OpenFormula writes the logical constants as functions: TRUE(), FALSE().
+      this.i += 3;
+      return { t: 'num', v: t.v.toUpperCase() === 'TRUE' ? 1 : 0, dec: 0 };
+    }
     if (t.k === 'id' && this.toks[this.i + 1]?.k === 'op' && this.toks[this.i + 1]?.v === '(') {
       const name = t.v.toUpperCase();
       if (!FUNCTIONS.has(name)) throw new FormulaSyntaxError(`Unknown function ${t.v}()`);
@@ -347,7 +376,7 @@ class Parser {
       const args: Node[] = [];
       if (!this.isOp(')')) {
         args.push(this.expr());
-        while (this.isOp(',')) {
+        while (this.isOp(',', ';')) {
           this.next();
           args.push(this.expr());
         }

@@ -400,7 +400,8 @@ D5 = SUM(D:D)
 | Syntax | Meaning |
 |---|---|
 | `12`, `0.5`, `"text"` | Number and string literals. Formula numbers always use `.` as the decimal point. |
-| `B2`, `B`, `[Qty]` | References (section 1, 2.1). |
+| `TRUE`, `FALSE`, `TRUE()`, `FALSE()` | Logical constants, 1 and 0. |
+| `B2`, `B`, `[Qty]` | References (section 1, 2.1). `$` signs of absolute references (`$B$2`) are accepted and ignored. |
 | `B2:B5`, `B:B`, `[Qty]:[Price]`, `B@:E@`, `@2:@5`, `@:@` | Ranges, only valid as function arguments. |
 | `+ - * / ^` | Arithmetic. `^` is power. |
 | `-x`, `x%` | Negation; percent (`x / 100`). |
@@ -408,7 +409,12 @@ D5 = SUM(D:D)
 | `&` | Text concatenation. |
 | `( )` | Grouping. |
 
-Precedence from lowest: comparison, `+ - &`, `* /`, unary `-`, `^`, `%`.
+Precedence from lowest, as in OpenFormula and Excel: comparison, `&`, `+ -`, `* /`, `^`,
+prefix `+ -`, postfix `%`. `^` is evaluated left to right. So `-2^2` is 4, `2^3^2` is 64 and
+`"a" & 1 + 2` is `a3`.
+
+Function arguments are separated by `,` or `;` (the separator of OpenDocument files and of
+spreadsheets in many locales), so formulas can be copied from LibreOffice Calc or Excel.
 
 ### 3.1 Values
 
@@ -796,12 +802,14 @@ written and combined:
 
 | Kind | Value | Example cell |
 |---|---|---|
-| date | whole days since 1970-01-01 | `2026-11-30`, `30.11.2026` |
+| date | whole days since 1899-12-30 | `2026-11-30`, `30.11.2026` |
 | time | fraction of a day (0.5 = noon) | `14:30`, `2:30 PM` |
 | datetime | days plus fraction | `2026-11-30T14:30`, `30.11.2026 14.30` |
 | duration | days, may exceed one day or be negative | `37:30`, `-1:15` |
 
-There are no time zones: values are wall-clock dates and times.
+The day numbers are the serial numbers of Excel and LibreOffice Calc (2026-11-30 is 46356;
+identical to Excel for every date from 1900-03-01), so `B * 1` on a date or `YEAR(46356)` give
+the same results as there. There are no time zones: values are wall-clock dates and times.
 
 ### 6.2 Locale
 
@@ -1195,6 +1203,29 @@ more spaces. Tables inside block quotes and list items are not supported in this
 ````````````````````````````````
 
 ## 10. Compatibility notes
+
+### 10.1 OpenFormula and LibreOffice Calc
+
+Function names, arguments and their defaults follow OpenFormula (OpenDocument 1.3 part 4), the
+formula language of LibreOffice Calc, and Excel. All functions except `XLOOKUP` (which
+LibreOffice stores as `COM.MICROSOFT.XLOOKUP`) and the aliases `AVG` and `MEAN` are defined in
+OpenFormula. Operator precedence and date serial numbers are the same as there. The reference
+implementation runs a compatibility test that evaluates about 140 formulas in both mdcalc and
+LibreOffice (`npm run test:compat`, `packages/core/test/compat/cases.txt`); they agree.
+
+Deliberate differences:
+
+* Text comparisons ignore case and criteria accept the wildcards `*` and `?`. LibreOffice makes
+  both a document setting; these are its defaults for new documents and Excel's behaviour.
+* `CEILING` and `FLOOR` follow Excel for negative numbers (LibreOffice's `CEILING.XCL` and
+  `FLOOR.XCL`); OpenFormula's `CEILING` differs there.
+* Logical results are written as 1 and 0, not TRUE and FALSE.
+* References to other tables use the Excel form `table!B2`; LibreOffice's default notation is
+  `table.B2` (its "Excel A1" setting uses `!`).
+* `B:B` means the data rows of a column (summary rows excluded), not the whole column.
+* Column formulas, `[Header]` names, `B@` and `@2` references, `::` formats and the errors
+  `#CYCLE!` and `#ERROR!` are mdcalc's own; OpenFormula has no equivalents.
+
 
 * Mermaid `xychart-beta` does not draw a legend, so series are told apart by type
   (bar/line) and order.

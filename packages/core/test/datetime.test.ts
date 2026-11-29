@@ -27,7 +27,9 @@ const fi = localeInfo('fi-FI');
 const us = localeInfo('en-US');
 
 test('civil date conversion round-trips', () => {
-  assert.equal(D(1970, 1, 1), 0);
+  assert.equal(D(1899, 12, 30), 0); // serial numbers as in Excel and LibreOffice
+  assert.equal(D(1970, 1, 1), 25569);
+  assert.equal(D(2026, 11, 30), 46356);
   assert.equal(D(2000, 3, 1) - D(2000, 2, 28), 2); // leap year
   assert.equal(D(1900, 3, 1) - D(1900, 2, 28), 1); // not a leap year
   for (const days of [-100000, -1, 0, 1, 20787, 100000]) {

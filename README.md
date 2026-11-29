@@ -89,7 +89,10 @@ Functions:
 * Lookup: `XLOOKUP`, `VLOOKUP`, `INDEX`, `MATCH`
 * Text: `TEXT`
 
-Operators: `+ - * / ^ %`, comparisons, `&`.
+Operators: `+ - * / ^ %`, comparisons, `&`, with the precedence of Excel and LibreOffice.
+Arguments may be separated by `,` or `;` and `$` signs are ignored, so formulas can be pasted
+from a spreadsheet. Functions follow OpenFormula, the formula standard of OpenDocument; see
+[SPEC.md §10.1](SPEC.md#101-openformula-and-libreoffice-calc).
 
 You can also type `=SUM(B2:B4)` straight into a cell; mdcalc moves the formula into the calc
 block and writes the result in its place.
@@ -219,6 +222,7 @@ Requires Node.js 22.18 or newer (TypeScript runs natively, no build step needed 
 ```sh
 npm install
 npm test              # core unit tests + SPEC.md examples + extension tests
+npm run test:compat   # compare ~140 formulas with LibreOffice Calc (needs soffice; skipped otherwise)
 npm run typecheck
 npm run build         # core dist/ and extension bundle
 node packages/core/src/cli.ts examples/report.md
