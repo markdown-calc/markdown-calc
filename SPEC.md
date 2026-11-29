@@ -62,7 +62,7 @@ Text after `calc` on the first line of the multi-line form holds attributes:
 | `thousands=space` | Thousands separator for results that have none of their own (5.2). `space`, `,`, `.`, `'` or `none`. |
 | `locale=fi-FI` | Locale for number and date formats (section 6.2).                        |
 | `today=2026-11-30` | Value of `TODAY()` and `NOW()` (section 6.7).                           |
-| `name=x`    | Name used by `<!-- chart table=x -->`.                                     |
+| `name=x`    | Name of the table, used by references from other tables (`x!B2`, section 2.3) and by `<!-- chart table=x -->`. |
 
 Lines starting with `#` or `//` are comments.
 
@@ -299,6 +299,102 @@ A range target:
 <!-- calc: B2:B3 = A * 10 -->
 ````````````````````````````````
 
+### 2.3 Referring to other tables
+
+A formula can read cells of any other table in the same document. The other table is named with
+the `name` attribute of its calc block; a table that only holds data gets a calc block with
+nothing but the name:
+
+```
+<!-- calc name=rates -->
+```
+
+References use the Excel form `table!reference`. A name with spaces or other characters goes in
+single quotes (`'Monthly hours'!C3`; a quote inside the name is written twice).
+
+| Reference | Meaning |
+|---|---|
+| `rates!B2` | one cell |
+| `rates!B2:C5` | a range |
+| `rates!B`, `rates![Rate]` | the **data rows** of a column (section 2.2), as a range |
+| `rates!B:C`, `rates![Person]:[Rate]` | the data rows of several columns |
+
+Unlike in the table's own formulas, a bare column of another table is the whole column, not "the
+same row": there is no shared row between two tables. `this-row` and `this-column` references
+(`B@`, `@2`) cannot be used with another table.
+
+* A table may refer to tables above or below it, and to their computed cells: all calc blocks of
+  the document are parsed before any formula is computed.
+* A circular reference through several tables gives `#CYCLE!` in each cell of the cycle.
+* Ranges of other tables do not make a row a summary row (section 2.2); only ranges of the
+  table's own rows do. `B5 = SUM(hours![Hours])` in a table of people is an ordinary value.
+* An unknown table name is a syntax error, and a name used by two tables is an error on the
+  second one (the first keeps the name).
+* Each table reads its own cells with its own decimal separator and locale; results are written
+  in the style of the table that shows them.
+* References reach only tables of the same document, so every file can be processed and
+  checked on its own.
+
+Rows are not created automatically: the table that collects results lists its rows (for example
+the people) itself, and formulas fill in the values. The lookup functions in section 3.2 join the
+rows of two tables by a key:
+
+```````````````````````````````` example
+| Person | Rate |
+|---|---:|
+| Anna | 32.00 |
+| Erik | 28.50 |
+<!-- calc name=rates -->
+
+| Date | Person | Hours |
+|---|---|---:|
+| 2026-11-02 | Anna | 7:30 |
+| 2026-11-02 | Erik | 8:00 |
+| 2026-11-03 | Anna | 6:45 |
+<!-- calc name=hours -->
+
+| Person | Hours | Rate | Pay |
+|---|---:|---:|---:|
+| Anna | | | |
+| Erik | | | |
+| Maria | | | |
+| **Total** | | | |
+<!-- calc
+B = SUMIF(hours![Person], A, hours![Hours])
+C = XLOOKUP(A, rates![Person], rates![Rate], 0)
+D = B * 24 * C
+B5 = SUM(B:B)
+D5 = SUM(D:D)
+-->
+.
+| Person | Rate |
+|---|---:|
+| Anna | 32.00 |
+| Erik | 28.50 |
+<!-- calc name=rates -->
+
+| Date | Person | Hours |
+|---|---|---:|
+| 2026-11-02 | Anna | 7:30 |
+| 2026-11-02 | Erik | 8:00 |
+| 2026-11-03 | Anna | 6:45 |
+<!-- calc name=hours -->
+
+| Person | Hours | Rate | Pay |
+|---|---:|---:|---:|
+| Anna | 14:15 | 32.00 | 456.00 |
+| Erik | 8:00 | 28.50 | 228.00 |
+| Maria | 0:00 | 0 | 0 |
+| **Total** | 22:15 | | 684.00 |
+<!-- calc
+B = SUMIF(hours![Person], A, hours![Hours])
+C = XLOOKUP(A, rates![Person], rates![Rate], 0)
+D = B * 24 * C
+B5 = SUM(B:B)
+D5 = SUM(D:D)
+-->
+````````````````````````````````
+
 ## 3. Expressions
 
 | Syntax | Meaning |
@@ -355,6 +451,13 @@ Function names are case-insensitive.
 | `COUNTIFS(range1, crit1, ...)` | Count where every range matches. |
 | `AVERAGEIFS(avg_range, range1, crit1, ...)` | Average where every range matches. |
 | `TEXT(value, pattern)` | The value formatted with a number or date pattern, as text. |
+| `XLOOKUP(value, keys, results, [if_not_found], [mode])` | The entry of `results` at the position where `keys` matches `value`; `if_not_found` (default `#N/A`) when there is none. `mode`: 0 exact (default), 2 exact with wildcards `*` and `?`, -1 exact or next smaller, 1 exact or next larger (data need not be sorted). |
+| `VLOOKUP(value, range, column, [approximate])` | Searches the first column of `range` and returns the cell of the given column (1 = first). `approximate` defaults to TRUE as in Excel: the first column must be sorted ascending and the last key ≤ `value` is used; give FALSE for an exact match. |
+| `INDEX(range, row, [column])` | The cell at a position (1-based) of a range; a single row or column can be indexed with one number. |
+| `MATCH(value, range, [type])` | Position (1-based) of `value`: type 0 exact (wildcards allowed), 1 (default) last value ≤ `value` in ascending data, -1 last value ≥ `value` in descending data. |
+
+Lookups compare numbers (and dates) by value and text case-insensitively; a number never
+matches text. The keys and results of `XLOOKUP` must have the same number of cells.
 
 Date and time functions are listed in section 6.6.
 
@@ -483,6 +586,7 @@ diagnostic.
 | `#REF!` | Reference outside the table. |
 | `#CYCLE!` | Circular reference. |
 | `#NUM!` | Result is not a finite number. |
+| `#N/A` | A lookup found no match. |
 | `#ERROR!` | A formula cell (section 7) could not be parsed. |
 
 ```````````````````````````````` example
@@ -571,7 +675,8 @@ The decimal separator of a table is `,` or `.`:
 1. the `decimal` attribute of the calc block, then of the front matter;
 2. otherwise the decimal separator of the table's locale (section 6.2), if one is set;
 3. otherwise detected from the body cells: a cell like `4,50` votes for `,` and `4.50` for `.`;
-4. otherwise the processor default (`.`; the reference CLI has `--decimal`).
+4. otherwise detected in the same way from all tables of the document;
+5. otherwise the processor default (`.`; the reference CLI has `--decimal`).
 
 Thousands separators may be a space, a no-break space, a narrow no-break space, or the
 separator that is not the decimal separator (`.` for `,` and `,` or `'` for `.`).
@@ -1096,5 +1201,5 @@ more spaces. Tables inside block quotes and list items are not supported in this
 * Tools that rewrite HTML comments (for example Typora moving a comment into the table) can
   break the calc block. Keeping the block on its own lines directly below the table works in
   the common editors.
-* Planned: reading Advanced Tables / Org-mode `TBLFM` formulas, cross-table references,
-  reading month names in cells (`30 Nov 2026`).
+* Planned: reading Advanced Tables / Org-mode `TBLFM` formulas, reading month names in cells
+  (`30 Nov 2026`), creating rows from data (like Excel's `UNIQUE`).

@@ -73,6 +73,7 @@ instead of the value anywhere else. mdcalc aims to be the shared, editor-indepen
 | `C9 = SUMIF(B2:B8, "Done", C2:C8)` | Conditional sum (criteria `">10"`, `"<>x"`, `"A*"`, …) |
 | `D = C - B` | Days between two dates; `C - B` on clock times gives a duration |
 | `E = B :: dddd d.m.yyyy` | Date pattern with locale month and weekday names |
+| `C = XLOOKUP(A, rates![Person], rates![Rate])` | Value from another table (`<!-- calc name=rates -->`) |
 
 Functions:
 
@@ -85,6 +86,7 @@ Functions:
 * Dates and times: `DATE`, `TIME`, `TODAY`, `NOW`, `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`,
   `SECOND`, `WEEKDAY`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`, `DAYS`, `DATEDIF`, `NETWORKDAYS`,
   `WORKDAY`
+* Lookup: `XLOOKUP`, `VLOOKUP`, `INDEX`, `MATCH`
 * Text: `TEXT`
 
 Operators: `+ - * / ^ %`, comparisons, `&`.
@@ -135,6 +137,24 @@ E = B :: dddd d. mmmm yyyy      → maanantai 30. marraskuuta 2026
 or `--today`) so that the file does not change from day to day. `WEEKDAY` numbers days exactly
 like Excel (default Sunday = 1; `WEEKDAY(d, 2)` makes Monday 1). See
 [SPEC.md §6](SPEC.md#6-dates-and-times).
+
+## References between tables
+
+A table named in its calc block (`<!-- calc name=rates -->`, which is all a data-only table
+needs) can be read from any other table in the document with `rates!B2`, `rates!B2:C5` or
+`rates![Rate]` (the data rows of a column). Lookups join rows by a key:
+
+```markdown
+<!-- calc
+B = SUMIF(hours![Person], A, hours![Hours])      ← hours per person from time entries
+C = XLOOKUP(A, rates![Person], rates![Rate], 0)  ← the person's rate
+D = B * 24 * C
+-->
+```
+
+Tables may refer to tables above or below them; cycles across tables are reported as
+`#CYCLE!`. See [SPEC.md §2.3](SPEC.md#23-referring-to-other-tables) and
+[examples/11-cross-table-references.md](examples/11-cross-table-references.md).
 
 ## Charts
 
@@ -213,7 +233,7 @@ node packages/core/src/cli.ts examples/report.md
 - [x] Dates, times and durations with locale formats
 - [ ] Publish to npm and the VS Code Marketplace
 - [ ] Read Advanced Tables / Org-mode `TBLFM` formulas
-- [ ] Cross-table references (`costs!B6`)
+- [x] References between tables and lookup functions
 - [ ] remark / markdown-it plugins, Obsidian plugin, Pandoc filter
 - [ ] Tables inside lists and block quotes
 

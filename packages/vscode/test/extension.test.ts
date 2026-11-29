@@ -417,3 +417,12 @@ test('locale and today settings reach the engine', async () => {
   await save(state, doc);
   assert.match(doc.text, /\| 30\.11\.2026 \| maanantai \|/);
 });
+
+test('hover names the tables a formula uses', () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(
+    '| P | Rate |\n|---|---|\n| A | 10 |\n<!-- calc name=rates -->\n\n| P | Pay |\n|---|---|\n| A | |\n<!-- calc\nB = XLOOKUP(A, rates!A, rates!B)\n-->\n',
+  );
+  const hover = state.hover!.provideHover(doc, new Position(7, 5));
+  assert.match(hover.contents.value, /Uses `rates` \(line 1\)/);
+});

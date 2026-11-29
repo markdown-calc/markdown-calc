@@ -6,6 +6,7 @@ import {
   hasRange,
   parseExpression,
   parseTarget,
+  type ColumnResolver,
   type Node,
   type Target,
 } from './formula.ts';
@@ -47,7 +48,7 @@ import {
 } from './datetime.ts';
 import type { Table } from './table.ts';
 
-export type ErrCode = '#DIV/0!' | '#VALUE!' | '#REF!' | '#NAME?' | '#CYCLE!' | '#NUM!';
+export type ErrCode = '#DIV/0!' | '#VALUE!' | '#REF!' | '#NAME?' | '#CYCLE!' | '#NUM!' | '#N/A';
 
 export type Val =
   | { k: 'num'; v: number; dec: number; fixed?: boolean; unit?: Unit; kind?: TemporalKind; tpat?: string }
@@ -300,6 +301,8 @@ export interface CalcOptions {
   today?: string;
   /** Document-wide defaults from front matter (`mdcalc:` key): `decimal`, `thousands`, `locale`, `today`. */
   defaults?: Record<string, string>;
+  /** Decimal separator detected from all tables of the document, used when a table's own cells do not show one. */
+  documentDecimal?: DecimalSep;
 }
 
 /** The table's locale: calc block `locale=`, then front matter, then the tool option. */
@@ -322,7 +325,7 @@ export function tableDecimal(table: Table, attrs: Record<string, string>, opts: 
   const a = attrs['decimal'] ?? opts.defaults?.['decimal'] ?? tableLocale(attrs, opts).loc.decimal;
   if (a === ',' || a === '.') return a;
   const cells = table.rows.slice(1).flat().map((c) => unwrap(c).inner);
-  return detectDecimal(cells) ?? opts.decimal ?? '.';
+  return detectDecimal(cells) ?? opts.documentDecimal ?? opts.decimal ?? '.';
 }
 
 /**
@@ -352,11 +355,41 @@ export function tableThousands(
   return '';
 }
 
-export function evaluateTable(
+/** Shared state for evaluating all tables of a document together (cross-table references). */
+export interface DocContext {
+  /** Cells being evaluated, `tableId:row:col`, for cycle detection across tables. */
+  visiting: Set<string>;
+  /** Column resolvers of named tables, known before any formula is parsed. */
+  headers: Map<string, ColumnResolver>;
+  /** Prepared named tables, available to formulas while results are computed. */
+  tables: Map<string, PreparedTable>;
+}
+
+export function newDocContext(): DocContext {
+  return { visiting: new Set(), headers: new Map(), tables: new Map() };
+}
+
+/** A table whose formulas are parsed and can be evaluated on demand. */
+export interface PreparedTable {
+  id: number;
+  cell(r: number, c: number): Val;
+  /** Cells of a range node in this table, as rows of values; null for a single-cell node. */
+  matrix(n: Node): Val[][] | null;
+  /** Computes every formula cell and returns the new table rows. */
+  finish(): TableResult;
+}
+
+export function evaluateTable(table: Table, block: CalcBlock | null, opts: CalcOptions): TableResult {
+  return prepareTable(table, block, opts).finish();
+}
+
+export function prepareTable(
   table: Table,
   block: CalcBlock | null,
   opts: CalcOptions,
-): TableResult {
+  doc: DocContext = newDocContext(),
+  id = 0,
+): PreparedTable {
   const diagnostics: Diagnostic[] = [];
   const rows = table.rows.map((r) => [...r]);
   const ncols = table.align.length;
@@ -411,7 +444,7 @@ export function evaluateTable(
       if (target.r2 !== undefined && target.r2 >= rows.length) {
         throw new FormulaSyntaxError(`Row ${target.r2 + 1} does not exist`);
       }
-      const expr = parseExpression(rhs, resolve);
+      const expr = parseExpression(rhs, resolve, (name) => doc.headers.get(name));
       let fmt: CellFormat | null = null;
       if (fmtSrc !== null) {
         fmt = isTemporalPattern(fmtSrc) ? { kind: 'temporal', pattern: fmtSrc } : parseFormatPattern(fmtSrc);
@@ -468,7 +501,7 @@ export function evaluateTable(
 
   // 5. Evaluate lazily with memoisation and cycle detection.
   const cache = new Map<string, Val>();
-  const visiting = new Set<string>();
+  const visiting = doc.visiting;
   /** Column of the formula being evaluated, for `@2` and `@:@`. */
   let curCol = 0;
   const C = (c: number) => (c === THIS_COLUMN ? curCol : c);
@@ -495,35 +528,43 @@ export function evaluateTable(
     if (cached) return cached;
     const f = formulas.get(k);
     if (!f) return literal(r, c);
-    if (visiting.has(k)) return err('#CYCLE!');
-    visiting.add(k);
+    const vk = `${id}:${k}`;
+    if (visiting.has(vk)) return err('#CYCLE!');
+    visiting.add(vk);
     const prevCol = curCol;
     curCol = c;
     const v = evalNode(f.expr, r);
     curCol = prevCol;
-    visiting.delete(k);
+    visiting.delete(vk);
     cache.set(k, v);
     return v;
   };
 
-  const rangeValues = (n: Node, row: number): Val[] | null => {
-    if (n.t === 'range') {
-      const out: Val[] = [];
-      for (let r = n.r1; r <= n.r2; r++) for (let c = C(n.c1); c <= C(n.c2); c++) out.push(cell(r, c));
-      return out;
+  const cols = (c1: number, c2: number) => Array.from({ length: c2 - c1 + 1 }, (_, i) => c1 + i);
+
+  /** Cells of a range as rows of values (row-major); null if the node is not a range. */
+  const matrix = (n: Node, row: number): Val[][] | null => {
+    switch (n.t) {
+      case 'range': {
+        const out: Val[][] = [];
+        for (let r = n.r1; r <= n.r2; r++) out.push(cols(C(n.c1), C(n.c2)).map((c) => cell(r, c)));
+        return out;
+      }
+      case 'colrange':
+        return dataRows.map((r) => cols(C(n.c1), C(n.c2)).map((c) => cell(r, c)));
+      case 'rowrange':
+        return [cols(n.c1, n.c2).map((c) => cell(row, c))];
+      case 'xref': {
+        const other = doc.tables.get(n.table);
+        if (!other) return [[err('#REF!')]];
+        return other.matrix(n.ref);
+      }
+      default:
+        return null;
     }
-    if (n.t === 'colrange') {
-      const out: Val[] = [];
-      for (const r of dataRows) for (let c = C(n.c1); c <= C(n.c2); c++) out.push(cell(r, c));
-      return out;
-    }
-    if (n.t === 'rowrange') {
-      const out: Val[] = [];
-      for (let c = n.c1; c <= n.c2; c++) out.push(cell(row, c));
-      return out;
-    }
-    return null;
   };
+
+  const rangeValues = (n: Node, row: number): Val[] | null => matrix(n, row)?.flat() ?? null;
 
   /** All cells of a range argument (or a single value as a one-element list). */
   const cellsOf = (n: Node, row: number): Val[] => rangeValues(n, row) ?? [evalNode(n, row)];
@@ -618,6 +659,11 @@ export function evaluateTable(
       if (v?.k === 'num') nums.push(v);
     }
     if (kind === 'count') return { k: 'num', v: count, dec: 0 };
+    // No matches: take the kind of the values that could have been summed (0 hours is 0:00).
+    if (!nums.length && kind === 'sum') {
+      const candidates = (valueCells ?? []).filter((v): v is Extract<Val, { k: 'num' }> => v.k === 'num');
+      if (candidates.length) return aggregate(candidates, 0, 'sum');
+    }
     const total = nums.reduce((a, b) => a + b.v, 0);
     if (kind === 'sum') return aggregate(nums, total, 'sum');
     return nums.length ? aggregate(nums, total / nums.length, 'keep') : err('#DIV/0!');
@@ -737,6 +783,129 @@ export function evaluateTable(
       if (v.k === 'num') set.add(Math.floor(v.v));
     }
     return set;
+  };
+
+  /** Exact-match equality for lookups: numbers by value, text case-insensitively. */
+  const same = (a: Val, b: Val): boolean => {
+    if (a.k === 'num' && b.k === 'num') return a.v === b.v;
+    if (a.k === 'str' && b.k === 'str') return a.v.toLowerCase() === b.v.toLowerCase();
+    return false;
+  };
+
+  /** Ordering for approximate lookups; null when the values cannot be compared. */
+  const order = (a: Val, b: Val): number | null => {
+    if (a.k === 'num' && b.k === 'num') return a.v - b.v;
+    if (a.k === 'str' && b.k === 'str') return a.v.localeCompare(b.v, undefined, { sensitivity: 'base' });
+    return null;
+  };
+
+  const wildcard = (pattern: string) =>
+    new RegExp(
+      '^' + pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$',
+      'i',
+    );
+
+  /**
+   * Position (0-based) of `value` in `list`. mode 0: exact; 2: exact with wildcards * and ?;
+   * -1: exact or the largest smaller value; 1: exact or the smallest larger value.
+   * The approximate modes do not need sorted data.
+   */
+  const find = (value: Val, list: Val[], mode: number): number => {
+    if (mode === 2 && value.k === 'str') {
+      const re = wildcard(value.v);
+      return list.findIndex((v) => v.k === 'str' && re.test(v.v));
+    }
+    const exact = list.findIndex((v) => same(v, value));
+    if (exact >= 0 || mode === 0 || mode === 2) return exact;
+    let best = -1;
+    list.forEach((v, i) => {
+      const o = order(v, value);
+      if (o === null) return;
+      if (mode === -1 && o < 0 && (best < 0 || order(v, list[best]!)! > 0)) best = i;
+      if (mode === 1 && o > 0 && (best < 0 || order(v, list[best]!)! < 0)) best = i;
+    });
+    return best;
+  };
+
+  /** Excel's sorted-data approximate match: the last value <= target before the first larger one. */
+  const findSorted = (value: Val, list: Val[], descending = false): number => {
+    let best = -1;
+    for (let i = 0; i < list.length; i++) {
+      const o = order(list[i]!, value);
+      if (o === null) continue;
+      if (descending ? o >= 0 : o <= 0) best = i;
+      else break;
+    }
+    return best;
+  };
+
+  const matrixOf = (n: Node, row: number): Val[][] => matrix(n, row) ?? [[evalNode(n, row)]];
+
+  const intArg = (n: Node | undefined, row: number, def: number): number | ErrCode => {
+    if (!n) return def;
+    const v = toNum(evalNode(n, row));
+    return typeof v === 'string' ? v : Math.trunc(v.v);
+  };
+
+  const lookupFn = (name: string, args: Node[], row: number): Val | null => {
+    switch (name) {
+      case 'XLOOKUP': {
+        if (args.length < 3 || args.length > 5) return err('#VALUE!');
+        const value = evalNode(args[0]!, row);
+        if (value.k === 'err') return value;
+        const keys = matrixOf(args[1]!, row).flat();
+        const results = matrixOf(args[2]!, row).flat();
+        if (keys.length !== results.length) return err('#VALUE!');
+        const mode = intArg(args[4], row, 0);
+        if (typeof mode === 'string') return err(mode);
+        if (![0, -1, 1, 2].includes(mode)) return err('#VALUE!');
+        const i = find(value, keys, mode);
+        if (i >= 0) return results[i]!;
+        return args[3] ? evalNode(args[3], row) : err('#N/A');
+      }
+      case 'VLOOKUP': {
+        if (args.length < 3 || args.length > 4) return err('#VALUE!');
+        const value = evalNode(args[0]!, row);
+        if (value.k === 'err') return value;
+        const m = matrixOf(args[1]!, row);
+        const col = intArg(args[2], row, 1);
+        if (typeof col === 'string') return err(col);
+        if (col < 1 || col > (m[0]?.length ?? 0)) return err('#REF!');
+        const approx = args[3] ? truthy(evalNode(args[3], row)) : true;
+        if (typeof approx === 'string') return err(approx);
+        const keys = m.map((r) => r[0]!);
+        const i = approx ? findSorted(value, keys) : find(value, keys, value.k === 'str' ? 2 : 0);
+        return i >= 0 ? m[i]![col - 1]! : err('#N/A');
+      }
+      case 'INDEX': {
+        if (args.length < 2 || args.length > 3) return err('#VALUE!');
+        const m = matrixOf(args[0]!, row);
+        const a = intArg(args[1], row, 1);
+        if (typeof a === 'string') return err(a);
+        const b = intArg(args[2], row, 1);
+        if (typeof b === 'string') return err(b);
+        // A single row or column can be indexed with one number.
+        let [r, c] = [a, b];
+        if (!args[2] && m.length === 1) [r, c] = [1, a];
+        const v = m[r - 1]?.[c - 1];
+        return v ?? err('#REF!');
+      }
+      case 'MATCH': {
+        if (args.length < 2 || args.length > 3) return err('#VALUE!');
+        const value = evalNode(args[0]!, row);
+        if (value.k === 'err') return value;
+        const list = matrixOf(args[1]!, row).flat();
+        const type = intArg(args[2], row, 1);
+        if (typeof type === 'string') return err(type);
+        let i: number;
+        if (type === 0) i = find(value, list, value.k === 'str' && /[*?]/.test(value.v) ? 2 : 0);
+        else if (type === 1) i = findSorted(value, list);
+        else if (type === -1) i = findSorted(value, list, true);
+        else return err('#VALUE!');
+        return i >= 0 ? { k: 'num', v: i + 1, dec: 0 } : err('#N/A');
+      }
+    }
+    return null;
   };
 
   const dateFn = (name: string, args: Node[], row: number): Val | null => {
@@ -862,7 +1031,7 @@ export function evaluateTable(
   };
 
   const callFn = (name: string, args: Node[], row: number): Val => {
-    const dv = dateFn(name, args, row);
+    const dv = dateFn(name, args, row) ?? lookupFn(name, args, row);
     if (dv) return dv;
     switch (name) {
       case 'IF': {
@@ -1048,6 +1217,14 @@ export function evaluateTable(
       case 'colrange':
       case 'rowrange':
         return err('#VALUE!');
+      case 'xref': {
+        const other = doc.tables.get(n.table);
+        if (!other) return err('#REF!');
+        const r = n.ref;
+        if (r.t === 'cell') return other.cell(r.row, r.col);
+        if (r.t === 'range' && r.r1 === r.r2 && r.c1 === r.c2) return other.cell(r.r1, r.c1);
+        return err('#VALUE!');
+      }
       case 'unary': {
         const x = toNum(evalNode(n.e, row));
         if (typeof x === 'string') return err(x);
@@ -1098,61 +1275,71 @@ export function evaluateTable(
     }
   };
 
-  // 6. Write results back into the cells.
-  const changedRows = new Set<number>();
-  const sortedTargets = [...formulas.entries()]
-    .map(([k, f]) => {
-      const [r, c] = k.split(':').map(Number) as [number, number];
-      return { r, c, f };
-    })
-    .sort((a, b) => a.r - b.r || a.c - b.c);
-  for (const { r, c, f } of sortedTargets) {
-    let v = cell(r, c);
-    const row = rows[r]!;
-    while (row.length <= c) row.push('');
-    const old = row[c]!;
-    let detail = '';
-    if (v.k === 'num' && f.fmt) {
-      if (f.fmt.kind === 'temporal' && !v.kind) detail = ' (a date/time format needs a date or time value)';
-      if (f.fmt.kind !== 'temporal' && v.kind) detail = ' (a number format cannot show a date or time; use a pattern such as d.m.yyyy)';
-      if (detail) v = err('#VALUE!');
+  const finish = (): TableResult => {
+    // 6. Write results back into the cells.
+    const changedRows = new Set<number>();
+    const sortedTargets = [...formulas.entries()]
+      .map(([k, f]) => {
+        const [r, c] = k.split(':').map(Number) as [number, number];
+        return { r, c, f };
+      })
+      .sort((a, b) => a.r - b.r || a.c - b.c);
+    for (const { r, c, f } of sortedTargets) {
+      let v = cell(r, c);
+      const row = rows[r]!;
+      while (row.length <= c) row.push('');
+      const old = row[c]!;
+      let detail = '';
+      if (v.k === 'num' && f.fmt) {
+        if (f.fmt.kind === 'temporal' && !v.kind) detail = ' (a date/time format needs a date or time value)';
+        if (f.fmt.kind !== 'temporal' && v.kind) detail = ' (a number format cannot show a date or time; use a pattern such as d.m.yyyy)';
+        if (detail) v = err('#VALUE!');
+      }
+      if (v.k === 'err' && v.code === '#VALUE!' && !detail && today === null && /\b(TODAY|NOW)\(/i.test(f.src)) {
+        detail = ' (TODAY() and NOW() need a fixed date: set today=YYYY-MM-DD in the calc block or front matter, or --today)';
+      }
+      const text = renderValue(v, old, f.fmt, dec, thousands, loc, pctx);
+      if (v.k === 'err') {
+        diagnostics.push({
+          line: table.start + r + 2,
+          severity: 'error',
+          message: `${colName(c)}${r + 1}: ${v.code}${detail}`,
+        });
+      }
+      if (text !== old) {
+        row[c] = text;
+        changedRows.add(r);
+      }
     }
-    if (v.k === 'err' && v.code === '#VALUE!' && !detail && today === null && /\b(TODAY|NOW)\(/i.test(f.src)) {
-      detail = ' (TODAY() and NOW() need a fixed date: set today=YYYY-MM-DD in the calc block or front matter, or --today)';
+    // Hoisted cells are rewritten even if the formula failed to parse, so the error is visible.
+    for (const h of hoisted) {
+      const m = /^([A-Z]+)(\d+)/.exec(h)!;
+      const r = Number(m[2]) - 1;
+      const c = colIndex(m[1]!);
+      if (!formulas.has(key(r, c))) {
+        const { open, close } = unwrap(rows[r]![c]!);
+        rows[r]![c] = open + '#ERROR!' + close;
+        changedRows.add(r);
+      }
     }
-    const text = renderValue(v, old, f.fmt, dec, thousands, loc, pctx);
-    if (v.k === 'err') {
-      diagnostics.push({
-        line: table.start + r + 2,
-        severity: 'error',
-        message: `${colName(c)}${r + 1}: ${v.code}${detail}`,
-      });
-    }
-    if (text !== old) {
-      row[c] = text;
-      changedRows.add(r);
-    }
-  }
-  // Hoisted cells are rewritten even if the formula failed to parse, so the error is visible.
-  for (const h of hoisted) {
-    const m = /^([A-Z]+)(\d+)/.exec(h)!;
-    const r = Number(m[2]) - 1;
-    const c = colIndex(m[1]!);
-    if (!formulas.has(key(r, c))) {
-      const { open, close } = unwrap(rows[r]![c]!);
-      rows[r]![c] = open + '#ERROR!' + close;
-      changedRows.add(r);
-    }
-  }
 
-  const cellFormulaInfo: CellFormula[] = sortedTargets.map(({ r, c, f }) => ({
-    row: r,
-    col: c,
-    ref: `${colName(c)}${r + 1}`,
-    formula: f.src,
-    formulaLine: f.line,
-  }));
-  return { rows, changedRows, summaryRows, dec, temporal: pctx, hoisted, cellFormulas: cellFormulaInfo, diagnostics };
+    const cellFormulaInfo: CellFormula[] = sortedTargets.map(({ r, c, f }) => ({
+      row: r,
+      col: c,
+      ref: `${colName(c)}${r + 1}`,
+      formula: f.src,
+      formulaLine: f.line,
+    }));
+    return { rows, changedRows, summaryRows, dec, temporal: pctx, hoisted, cellFormulas: cellFormulaInfo, diagnostics };
+
+  };
+
+  return {
+    id,
+    cell,
+    matrix: (n: Node) => matrix(n, 0),
+    finish,
+  };
 }
 
 /** Rows of the fixed cell references (`B5`, `B2:B4`) in an expression. */

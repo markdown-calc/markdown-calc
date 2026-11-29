@@ -1,6 +1,15 @@
-import { evaluateTable, findCalcBlock, tableDecimal, tableLocale, type CalcBlock, type CalcOptions, type Diagnostic } from './calc.ts';
+import {
+  columnResolver,
+  findCalcBlock,
+  newDocContext,
+  prepareTable,
+  tableDecimal,
+  tableLocale,
+  type PreparedTable, type CalcBlock, type CalcOptions, type Diagnostic } from './calc.ts';
 import { findChartDirectives, renderChart, type ChartTable } from './chart.ts';
 import { findTables, renderTable } from './table.ts';
+import { detectDecimal } from './number.ts';
+import { unwrap } from './text.ts';
 
 export type { Diagnostic } from './calc.ts';
 export type { DecimalSep } from './number.ts';
@@ -41,6 +50,8 @@ export interface TableInfo {
   hasCalc: boolean;
   /** 0-based table rows (0 = header) that are summary rows. */
   summaryRows: number[];
+  /** Name from the calc block's `name=` attribute. */
+  name?: string;
 }
 
 export interface Result {
@@ -145,17 +156,49 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
   const regions: Region[] = [];
   const tableInfos: TableInfo[] = [];
 
-  for (const table of tables) {
+  const documentDecimal = detectDecimal(tables.flatMap((t) => t.rows.slice(1).flat()).map((c) => unwrap(c).inner));
+  if (documentDecimal) opts = { ...opts, documentDecimal };
+
+  // Pass 1: tables, their calc blocks and names (so formulas can refer to any table).
+  const doc = newDocContext();
+  const entries = tables.map((table) => {
     for (let i = table.start; i < table.end; i++) skip[i] = true;
     const block = findCalcBlock(lines, table.end, inFence);
     if (block) for (let i = block.start; i < block.end; i++) skip[i] = true;
-
     const hasFormulaCells = table.rows
       .slice(1)
       .some((r) => r.some((c) => /^(\*\*|__|\*|_)?=[^=]/.test(c.trim())));
-    const info: TableInfo = { start: table.start, end: table.end, columns: table.align.length, hasCalc: !!block, summaryRows: [] };
+    let name = block?.attrs['name'];
+    if (name !== undefined && block) {
+      if (doc.headers.has(name)) {
+        diagnostics.push({ line: block.start + 1, severity: 'error', message: `Duplicate table name '${name}'` });
+        name = undefined;
+      } else {
+        doc.headers.set(name, columnResolver(table.rows[0]!));
+      }
+    }
+    return { table, block, hasFormulaCells, name, prepared: undefined as PreparedTable | undefined };
+  });
+
+  // Pass 2: parse every table's formulas before computing anything.
+  entries.forEach((e, i) => {
+    if (!e.block && !e.hasFormulaCells) return;
+    e.prepared = prepareTable(e.table, e.block, opts, doc, i);
+    if (e.name) doc.tables.set(e.name, e.prepared);
+  });
+
+  // Pass 3: compute and write back, in document order.
+  for (const { table, block, hasFormulaCells, prepared } of entries) {
+    const info: TableInfo = {
+      start: table.start,
+      end: table.end,
+      columns: table.align.length,
+      hasCalc: !!block,
+      summaryRows: [],
+      ...(block?.attrs['name'] ? { name: block.attrs['name'] } : {}),
+    };
     tableInfos.push(info);
-    if (!block && !hasFormulaCells) {
+    if (!prepared || (!block && !hasFormulaCells)) {
       chartTables.push({
         start: table.start,
         data: {
@@ -168,7 +211,7 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
       continue;
     }
 
-    const res = evaluateTable(table, block, opts);
+    const res = prepared.finish();
     diagnostics.push(...res.diagnostics);
     info.summaryRows = [...res.summaryRows].sort((a, b) => a - b);
     if (block) regions.push({ kind: 'calc', line: block.start });

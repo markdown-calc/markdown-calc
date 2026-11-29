@@ -179,3 +179,14 @@ export function gridFor(table: TableInfo, lines: string[]): Grid {
   }
   return { rows, columns };
 }
+
+/** Names of other tables a formula refers to (`rates!B2`, `'Monthly hours'!C3`), in order of appearance. */
+export function referencedTables(formula: string): string[] {
+  const names: string[] = [];
+  const re = /(?:'((?:[^']|'')+)'|([\p{L}_][\p{L}\p{N}_-]*))!(?!=)/gu;
+  for (const m of formula.replace(/"[^"]*"/g, '""').matchAll(re)) {
+    const name = m[1] !== undefined ? m[1].replace(/''/g, "'") : m[2]!;
+    if (!names.includes(name)) names.push(name);
+  }
+  return names;
+}

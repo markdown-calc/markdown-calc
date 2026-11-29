@@ -16,7 +16,9 @@ export type Node =
   | { t: 'unary'; op: '-' | '+'; e: Node }
   | { t: 'pct'; e: Node }
   | { t: 'bin'; op: string; l: Node; r: Node }
-  | { t: 'call'; name: string; args: Node[] };
+  | { t: 'call'; name: string; args: Node[] }
+  /** Reference into another table: `rates!B2`, `rates!B2:B5`, `rates![Rate]` (data rows), `rates!B:C`. */
+  | { t: 'xref'; table: string; ref: Node };
 
 /** Assignment target. Without rows it is a column formula (applies to data rows). */
 export interface Target {
@@ -27,6 +29,9 @@ export interface Target {
 }
 
 export type ColumnResolver = (name: string) => number | undefined;
+
+/** Looks up another table of the document by name; returns its column resolver. */
+export type TableResolver = (name: string) => ColumnResolver | undefined;
 
 export class FormulaSyntaxError extends Error {}
 
@@ -78,6 +83,10 @@ export const FUNCTIONS = new Set([
   'NETWORKDAYS',
   'WORKDAY',
   'TEXT',
+  'XLOOKUP',
+  'VLOOKUP',
+  'INDEX',
+  'MATCH',
   'AVERAGE',
   'AVG',
   'MEAN',
@@ -111,7 +120,7 @@ export function colName(i: number): string {
   return s;
 }
 
-type TokKind = 'num' | 'str' | 'id' | 'name' | 'op' | 'eof';
+type TokKind = 'num' | 'str' | 'id' | 'name' | 'table' | 'op' | 'eof';
 interface Tok {
   k: TokKind;
   v: string;
@@ -164,6 +173,34 @@ function lex(src: string): Tok[] {
       i = j + 1;
       continue;
     }
+    if (ch === "'") {
+      // 'Quoted table name'!B2 ('' inside the name is a quote)
+      let j = i + 1;
+      let v = '';
+      for (;;) {
+        if (j >= src.length) throw new FormulaSyntaxError('Unterminated table name, missing \'');
+        if (src[j] === "'") {
+          if (src[j + 1] === "'") {
+            v += "'";
+            j += 2;
+            continue;
+          }
+          break;
+        }
+        v += src[j];
+        j++;
+      }
+      if (src[j + 1] !== '!') throw new FormulaSyntaxError(`Expected ! after table name '${v}'`);
+      toks.push({ k: 'table', v, pos: i });
+      i = j + 2;
+      continue;
+    }
+    const table = /^([\p{L}_][\p{L}\p{N}_-]*)!(?!=)/u.exec(rest);
+    if (table) {
+      toks.push({ k: 'table', v: table[1]!, pos: i });
+      i += table[0].length;
+      continue;
+    }
     const id = /^[\p{L}_][\p{L}\p{N}_]*@?/u.exec(rest);
     if (id) {
       toks.push({ k: 'id', v: id[0], pos: i });
@@ -193,10 +230,12 @@ class Parser {
   toks: Tok[];
   i = 0;
   resolve: ColumnResolver;
+  tables: TableResolver;
 
-  constructor(src: string, resolve: ColumnResolver) {
+  constructor(src: string, resolve: ColumnResolver, tables: TableResolver = () => undefined) {
     this.toks = lex(src);
     this.resolve = resolve;
+    this.tables = tables;
   }
 
   peek(): Tok {
@@ -320,6 +359,26 @@ class Parser {
       this.next();
       return { t: 'num', v: t.v.toUpperCase() === 'TRUE' ? 1 : 0, dec: 0 };
     }
+    if (t.k === 'table') {
+      this.next();
+      const resolver = this.tables(t.v);
+      if (!resolver) throw new FormulaSyntaxError(`Unknown table '${t.v}' (name a table with <!-- calc name=${/^[\w-]+$/.test(t.v) ? t.v : 'x'} -->)`);
+      if (this.isOp('@')) throw new FormulaSyntaxError(`'@' cannot be used with another table (${t.v}!)`);
+      const own = this.resolve;
+      this.resolve = resolver;
+      let ref: Node;
+      try {
+        ref = this.rangeOrRef();
+      } finally {
+        this.resolve = own;
+      }
+      if ((ref.t === 'col' && (ref as RefNode & { at?: boolean }).at) || ref.t === 'rowrange') {
+        throw new FormulaSyntaxError(`'@' cannot be used with another table (${t.v}!)`);
+      }
+      // A bare column of another table means its data rows.
+      if (ref.t === 'col') ref = { t: 'colrange', c1: ref.col, c2: ref.col };
+      return { t: 'xref', table: t.v, ref };
+    }
     if (t.k === 'id' || t.k === 'name' || this.isOp('@')) {
       const n = this.rangeOrRef();
       return n.t === 'col' ? { t: 'col', col: n.col } : n;
@@ -394,8 +453,8 @@ function describe(t: Tok): string {
   return t.k === 'eof' ? ' at end of formula' : `, got '${t.v}'`;
 }
 
-export function parseExpression(src: string, resolve: ColumnResolver): Node {
-  const p = new Parser(src, resolve);
+export function parseExpression(src: string, resolve: ColumnResolver, tables?: TableResolver): Node {
+  const p = new Parser(src, resolve, tables);
   const e = p.expr();
   p.expectEnd();
   return e;

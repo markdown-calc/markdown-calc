@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { processMarkdown } from 'mdcalc';
-import { cellIndexAt, cellSpans, formulaAt, gridFor, minimalEdit } from '../src/logic.ts';
+import { cellIndexAt, cellSpans, formulaAt, gridFor, minimalEdit, referencedTables } from '../src/logic.ts';
 
 function apply(text: string, e: ReturnType<typeof minimalEdit>): string {
   return e ? text.slice(0, e.start) + e.text + text.slice(e.end) : text;
@@ -137,4 +137,10 @@ test('row labels are padded to the widest row number', () => {
   const grid = gridFor(processMarkdown(src).tables[0]!, src.split('\n'));
   assert.equal(show(grid.rows[0]!.text), '·1·');
   assert.equal(show(grid.rows.at(-1)!.text), '11·');
+});
+
+test('referencedTables lists other tables in a formula', () => {
+  assert.deepEqual(referencedTables('B = SUMIF(hours![Person], A, hours![Hours]) * rates!B2'), ['hours', 'rates']);
+  assert.deepEqual(referencedTables("C = 'Monthly hours'!C3 + 'It''s'!A1"), ['Monthly hours', "It's"]);
+  assert.deepEqual(referencedTables('D = IF(A != B, "x!y", 0)'), []);
 });

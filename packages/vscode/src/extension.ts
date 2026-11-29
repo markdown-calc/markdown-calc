@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { processMarkdown, type DecimalSep, type Result } from 'mdcalc';
-import { formulaAt, gridFor, minimalEdit } from './logic.ts';
+import { formulaAt, gridFor, minimalEdit, referencedTables } from './logic.ts';
 
 const SOURCE = 'mdcalc';
 
@@ -206,6 +206,11 @@ export function activate(context: vscode.ExtensionContext): void {
           md.appendMarkdown(`**mdcalc** · cell \`${cell.ref}\`\n\n`);
           md.appendCodeblock(cell.formula, 'text');
           md.appendMarkdown(`\nDefined on line ${cell.formulaLine + 1}.`);
+          const refs = referencedTables(cell.formula).map((name) => {
+            const t = result.tables.find((x) => x.name === name);
+            return t ? `\`${name}\` (line ${t.start + 1})` : `\`${name}\` (not found)`;
+          });
+          if (refs.length) md.appendMarkdown(`\n\nUses ${refs.join(', ')}.`);
           return new vscode.Hover(md);
         },
       },

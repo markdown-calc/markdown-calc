@@ -39,7 +39,8 @@ D4 = SUM(D:D)
     3 | Bun       |   2 |  3.00 |  6.00 |
     4 | **Sum**   |   5 |       | 19.50 |
   ```
-- **Hover** over a computed cell to see the formula that produced it.
+- **Hover** over a computed cell to see the formula that produced it and the tables it reads
+  (`rates!B2`), with their line numbers.
 - **Problems panel** shows formula errors while you type (`#DIV/0!`, unknown columns, syntax
   errors) with line numbers.
 - **Code lens** above each calc block and chart directive tells whether the document is up to

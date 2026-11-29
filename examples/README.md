@@ -16,6 +16,7 @@ have already been calculated and written into the file. The formulas are in the
 | [08-errors.md](08-errors.md) | Error codes `#DIV/0!`, `#VALUE!`, `#REF!`, `#CYCLE!`, `#NUM!` and `IFERROR` |
 | [09-invoice.md](09-invoice.md) | A practical invoice: VAT rates, per-row rounding, VAT breakdown, instalments |
 | [10-dates-and-times.md](10-dates-and-times.md) | Dates, times and durations: schedules with working days and holidays, weekday names and numbers, ISO weeks, a timesheet, Finnish and US formats, `TODAY()` fixed in front matter |
+| [11-cross-table-references.md](11-cross-table-references.md) | References between tables: payroll from rates and time entries (`SUMIF`, `XLOOKUP`), hours by project (`SUMIFS`), tax brackets (`VLOOKUP`, `MATCH`), `INDEX`/`MATCH` |
 | [report.md](report.md) | A monthly report: sales, costs and result with charts |
 
 Change a number and run:
