@@ -39,11 +39,14 @@ function settings() {
   };
 }
 
-/** Documentation of a function as Markdown: signature, summary, category and a link. */
-export function functionMarkdown(f: FunctionInfo): vscode.MarkdownString {
+/**
+ * Documentation of a function as Markdown: signature, summary, category and a link. Parameter
+ * hints show the signature themselves, so they leave it out.
+ */
+export function functionMarkdown(f: FunctionInfo, withSignature = true): vscode.MarkdownString {
   const md = new vscode.MarkdownString();
-  md.appendCodeblock(f.signature, 'text');
-  md.appendMarkdown(`\n${f.summary}\n\n`);
+  if (withSignature) md.appendCodeblock(f.signature, 'text');
+  md.appendMarkdown(`${withSignature ? '\n' : ''}${f.summary}\n\n`);
   const notes = [`*${f.categoryTitle}*`];
   if (!f.openFormula) notes.push(vscode.l10n.t('Excel function, not in OpenFormula'));
   notes.push(`[${vscode.l10n.t('Function reference')}](${REFERENCE}#${f.category})`);
@@ -173,7 +176,7 @@ export function registerAssist(context: vscode.ExtensionContext, analyze: (doc: 
       if (!call) return undefined;
       const f = functionInfo(call.name, settings().language);
       if (!f) return undefined;
-      const sig = new vscode.SignatureInformation(f.signature, functionMarkdown(f));
+      const sig = new vscode.SignatureInformation(f.signature, functionMarkdown(f, false));
       let from = f.name.length + 1;
       sig.parameters = f.parameters.map((p) => {
         const label = p.optional && !p.rest ? `[${p.name}]` : p.name;
@@ -212,7 +215,13 @@ export function registerAssist(context: vscode.ExtensionContext, analyze: (doc: 
         category = f.categoryTitle;
         items.push({ label: category, kind: vscode.QuickPickItemKind.Separator });
       }
-      items.push({ label: f.name, description: f.signature.slice(f.name.length), detail: f.summary, fn: f });
+      // Quick picks show plain text, so code spans lose their backticks.
+      items.push({
+        label: f.name,
+        description: f.signature.slice(f.name.length),
+        detail: f.summary.replace(/`/g, ''),
+        fn: f,
+      });
     }
     const pick = vscode.window.createQuickPick<Item>();
     pick.title = vscode.l10n.t('markdown-calc functions');

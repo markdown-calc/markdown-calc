@@ -634,6 +634,7 @@ test('parameter hints highlight the current argument', () => {
   const sig = help.signatures[0];
   assert.equal(sig.label, 'ROUND(x, n)');
   assert.equal(help.activeParameter, 1);
+  assert.doesNotMatch(sig.documentation.value, /ROUND\(x, n\)/, 'the signature is not repeated');
   assert.deepEqual(
     sig.parameters.map((p: any) => sig.label.slice(...p.label)),
     ['x', 'n'],
@@ -681,6 +682,7 @@ test('function browser: searchable list grouped by category, inserts into a form
   const pick = state.quickPick;
   assert.equal(pick.items[0].kind, -1, 'category separator first');
   assert.equal(pick.items[0].label, 'Aggregates');
+  assert.ok(!pick.items.some((i: any) => i.detail?.includes('`')), 'plain text details');
   pick.type('working days');
   assert.deepEqual(
     pick.items.map((i: any) => i.label),
