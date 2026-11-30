@@ -1,0 +1,33 @@
+{
+  "name": "mdcalc-language-server",
+  "version": "0.1.0",
+  "description": "Language server for mdcalc: spreadsheet formulas and charts in Markdown tables",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "mdcalc-language-server": "dist/server.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node build.mjs && node --conditions=source --test \"test/*.test.ts\"",
+    "test:neovim": "node build.mjs && MDCALC_SERVER=dist/server.js nvim --headless -u NONE -l test/editors/neovim/test.lua test/editors/fixture.md",
+    "test:emacs": "node build.mjs && MDCALC_SERVER=dist/server.js MDCALC_FIXTURE=test/editors/fixture.md emacs --batch -l test/editors/emacs/test.el"
+  },
+  "dependencies": {
+    "vscode-languageserver": "11.0.0",
+    "vscode-languageserver-textdocument": "1.0.16"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "mdcalc": "*",
+    "typescript": "^7.0.2",
+    "vscode-jsonrpc": "10.0.0"
+  }
+}
