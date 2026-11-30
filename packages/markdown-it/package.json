@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "markdown-it plugin for markdown-calc: recalculates spreadsheet formulas and charts in Markdown tables before rendering",
   "license": "MIT",
+  "author": "markdown-calc <markdowncalc.project@gmail.com> (https://github.com/markdown-calc)",
   "type": "module",
   "exports": {
     ".": {

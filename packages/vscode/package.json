@@ -5,6 +5,7 @@
   "version": "0.1.0",
   "publisher": "markdown-calc",
   "license": "MIT",
+  "author": "markdown-calc <markdowncalc.project@gmail.com> (https://github.com/markdown-calc)",
   "private": true,
   "type": "module",
   "repository": {

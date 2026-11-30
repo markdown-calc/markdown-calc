@@ -4,6 +4,7 @@
   "description": "Spreadsheet formulas and Mermaid charts for plain Markdown tables. Computed values are written back into the file, so the Markdown renders correctly everywhere.",
   "type": "module",
   "license": "MIT",
+  "author": "markdown-calc <markdowncalc.project@gmail.com> (https://github.com/markdown-calc)",
   "bin": {
     "markdown-calc": "dist/cli.js"
   },

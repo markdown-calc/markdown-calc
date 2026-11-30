@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "remark (unified) plugin for markdown-calc: recalculates or checks spreadsheet formulas and charts in Markdown tables",
   "license": "MIT",
+  "author": "markdown-calc <markdowncalc.project@gmail.com> (https://github.com/markdown-calc)",
   "type": "module",
   "exports": {
     ".": {
