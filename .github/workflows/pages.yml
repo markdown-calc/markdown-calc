@@ -29,7 +29,7 @@ jobs:
       - run: npm run build -w packages/playground
       - name: Build the site (landing page, specification, functions, playground, spec.json)
         run: node scripts/build-site.ts
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
