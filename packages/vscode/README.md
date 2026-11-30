@@ -31,7 +31,7 @@ D4 = SUM(D:D)
   delimiter row (`|---|`) if there is no blank line. The grid is drawn by the editor only;
   nothing is written to the file.
 
-  ```
+  ```text
             A        B      C       D
     1 | Item      | Qty | Price | Total |
       |-----------|----:|------:|------:|
@@ -39,6 +39,7 @@ D4 = SUM(D:D)
     3 | Bun       |   2 |  3.00 |  6.00 |
     4 | **Sum**   |   5 |       | 19.50 |
   ```
+
 - **Hover** over a computed cell to see the formula that produced it and the tables it reads
   (`rates!B2`), with their line numbers.
 - **Problems panel** shows formula errors while you type (`#DIV/0!`, unknown columns, syntax

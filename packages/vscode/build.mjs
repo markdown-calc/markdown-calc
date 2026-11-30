@@ -14,6 +14,11 @@ const options = {
   minify: process.argv.includes('--minify'),
 };
 
+if (process.argv.includes('--tests')) {
+  // Integration test suite that runs inside VS Code (test/integration/suite.ts).
+  await esbuild.build({ ...options, entryPoints: ['test/integration/suite.ts'], outfile: 'dist-test/suite.cjs' });
+}
+
 if (process.argv.includes('--watch')) {
   const ctx = await esbuild.context(options);
   await ctx.watch();

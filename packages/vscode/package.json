@@ -111,15 +111,18 @@
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node build.mjs && node --conditions=source --test test/",
-    "package": "npm run build && vsce package --no-dependencies --out mdcalc-vscode.vsix"
+    "test": "node build.mjs && node --conditions=source --test \"test/*.test.ts\"",
+    "package": "npm run build && vsce package --no-dependencies --out mdcalc-vscode.vsix",
+    "test:vscode": "node build.mjs --tests && node test/integration/run.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/vscode": "~1.90.0",
+    "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "mdcalc": "*",
+    "ovsx": "^1.4.0",
     "typescript": "^7.0.2"
   }
 }
