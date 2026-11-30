@@ -1,11 +1,12 @@
 name: OpenFormula compatibility
 
 # Evaluates packages/core/test/compat/cases.txt in markdown-calc and in LibreOffice Calc.
-# PRIVATE PHASE: while the repository is private, Actions minutes are limited (macOS counts
-# tenfold), so this workflow runs only weekly and on demand. When the repository goes public, restore:
-#   push: { branches: [main], paths: ["packages/core/**", ".github/workflows/compat.yml"] }
-#   pull_request: { paths: ["packages/core/**", ".github/workflows/compat.yml"] }
 on:
+  push:
+    branches: [main]
+    paths: ["packages/core/**", ".github/workflows/compat.yml"]
+  pull_request:
+    paths: ["packages/core/**", ".github/workflows/compat.yml"]
   schedule:
     - cron: "17 4 * * 1" # weekly, Monday 04:17 UTC
   workflow_dispatch:

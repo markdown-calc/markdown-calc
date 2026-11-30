@@ -3,11 +3,10 @@ name: Pages
 # Publishes the site (landing page, specification, function directory, playground and the
 # conformance suite) to GitHub Pages
 # (https://<organisation>.github.io/<repository>/ or the organisation site).
-# PRIVATE PHASE: GitHub Pages needs a public repository on the free plan, so this workflow runs
-# only on demand. When the repository goes public, restore:
-#   push: { branches: [main] }
-#   pull_request:
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:

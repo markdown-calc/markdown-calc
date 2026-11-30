@@ -3,11 +3,10 @@ name: Editor integrations
 # Every editor integration is tested against a version matrix: the oldest supported version,
 # the latest stable release and, where available, a pre-release (allowed to fail).
 # Adding or extending support for an editor adds its job here (see CONTRIBUTING.md, "Editor and tool integrations").
-# PRIVATE PHASE: while the repository is private, Actions minutes are limited (macOS counts
-# tenfold), so this workflow runs only weekly and on demand. When the repository goes public, restore:
-#   push: { branches: [main] }
-#   pull_request:
 on:
+  push:
+    branches: [main]
+  pull_request:
   schedule:
     - cron: "23 5 * * 1" # weekly: catches breakage from new editor releases
   workflow_dispatch:

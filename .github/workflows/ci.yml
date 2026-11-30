@@ -48,9 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PRIVATE PHASE: pull requests test on Ubuntu only to save Actions minutes; pushes to main
-        # test all three. When the repository goes public, use all three for pull requests too.
-        os: ${{ github.event_name == 'pull_request' && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        os: [ubuntu-latest, macos-latest, windows-latest]
         # Oldest supported (engines), active LTS, current
         node: ["22.18.0", "24", "26"]
     steps:
