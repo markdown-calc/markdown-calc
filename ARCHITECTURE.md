@@ -48,6 +48,8 @@ summary rows (`tables`).
 | `table.ts` | Finds pipe tables, splits rows (honouring `\|`), renders them back. Aligned tables are re-padded; compact tables only get their changed rows rewritten. |
 | `formula.ts` | Lexer and recursive-descent parser for statements and expressions; references (`B2`, `[Name]`, `B@`, `@2`, `rates!B2`); operator precedence of OpenFormula. |
 | `functions.ts` | Function registry: names and documentation. The parser's list of functions and the documentation tables are generated from it. |
+| `functions.i18n.ts` | Translations of the function documentation (Finnish, Swedish, German); a test keeps them complete. |
+| `assist.ts` | Formula assistance for editors: where the cursor is in a formula, ranked function suggestions, search, signatures and the argument under the cursor. |
 | `calc.ts` | Calc blocks and attributes, summary rows, evaluation of expressions and functions, criteria, lookups, writing values back with formats. |
 | `number.ts` | Reading and writing numbers: decimal and thousands separators, currencies, units, percentages, `::` number patterns. |
 | `datetime.ts` | Calendar arithmetic (day numbers from 1899-12-30), parsing and formatting dates, times and durations, locale information from `Intl`. |

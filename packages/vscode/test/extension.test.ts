@@ -44,8 +44,8 @@ class FakeDocument {
     this.text = text;
     this.uri = { toString: () => name };
   }
-  getText() {
-    return this.text;
+  getText(range?: Range) {
+    return range ? this.text.slice(this.offsetAt(range.start), this.offsetAt(range.end)) : this.text;
   }
   get lineCount() {
     return this.text.split('\n').length;
@@ -68,6 +68,16 @@ class FakeDocument {
     for (let i = 0; i < p.line; i++) o += lines[i]!.length + 1;
     return o + p.character;
   }
+  getWordRangeAtPosition(p: Position, re: RegExp) {
+    const text = this.lineAt(p.line).text;
+    for (const m of text.matchAll(new RegExp(re.source, 'g'))) {
+      const start = m.index ?? 0;
+      if (p.character >= start && p.character <= start + m[0].length) {
+        return new Range(new Position(p.line, start), new Position(p.line, start + m[0].length));
+      }
+    }
+    return undefined;
+  }
   applyEdit(range: Range, newText: string) {
     this.text = this.text.slice(0, this.offsetAt(range.start)) + newText + this.text.slice(this.offsetAt(range.end));
     this.version++;
@@ -85,6 +95,16 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
   const state = {
     commands: new Map<string, (...a: unknown[]) => unknown>(),
     hover: null as null | { provideHover(doc: FakeDocument, pos: Position): any },
+    hovers: [] as { provideHover(doc: FakeDocument, pos: Position): any }[],
+    completion: null as null | { provideCompletionItems(doc: FakeDocument, pos: Position): any },
+    completionTriggers: [] as string[],
+    inline: null as null | { provideInlineCompletionItems(doc: FakeDocument, pos: Position, ctx: any): any },
+    signature: null as null | { provideSignatureHelp(doc: FakeDocument, pos: Position): any },
+    executed: [] as string[],
+    snippets: [] as string[],
+    opened: [] as string[],
+    quickPick: null as any,
+    language: 'en',
     lens: null as null | { provideCodeLenses(doc: FakeDocument): any[] },
     diagnostics: new Map<string, any[]>(),
     messages: [] as string[],
@@ -100,6 +120,74 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
   const vscode = {
     Position,
     Range,
+    SnippetString: class {
+      value: string;
+      constructor(v: string) {
+        this.value = v;
+      }
+    },
+    CompletionItem: class {
+      label: any;
+      kind: number;
+      insertText?: any;
+      documentation?: any;
+      filterText?: string;
+      sortText?: string;
+      range?: Range;
+      preselect?: boolean;
+      command?: any;
+      constructor(label: any, kind: number) {
+        this.label = label;
+        this.kind = kind;
+      }
+    },
+    CompletionItemKind: { Function: 2, Field: 4, Module: 8 },
+    CompletionList: class {
+      items: any[];
+      isIncomplete: boolean;
+      constructor(items: any[], isIncomplete: boolean) {
+        this.items = items;
+        this.isIncomplete = isIncomplete;
+      }
+    },
+    InlineCompletionItem: class {
+      insertText: any;
+      range: Range;
+      command?: any;
+      constructor(insertText: any, range: Range) {
+        this.insertText = insertText;
+        this.range = range;
+      }
+    },
+    SignatureInformation: class {
+      label: string;
+      documentation: any;
+      parameters: any[] = [];
+      constructor(label: string, documentation: any) {
+        this.label = label;
+        this.documentation = documentation;
+      }
+    },
+    ParameterInformation: class {
+      label: [number, number];
+      constructor(label: [number, number]) {
+        this.label = label;
+      }
+    },
+    SignatureHelp: class {
+      signatures: any[] = [];
+      activeSignature = 0;
+      activeParameter = 0;
+    },
+    QuickPickItemKind: { Separator: -1 },
+    Uri: { parse: (s: string) => ({ toString: () => s }) },
+    env: {
+      get language() {
+        return state.language;
+      },
+      openExternal: async (u: { toString(): string }) => (state.opened.push(u.toString()), true),
+    },
+    l10n: { t: (s: string, ...args: unknown[]) => s.replace(/\{(\d+)\}/g, (_m, i) => String(args[Number(i)])) },
     TextEdit: { replace: (range: Range, newText: string) => ({ range, newText }) },
     Diagnostic: class {
       range: Range;
@@ -175,11 +263,25 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
         delete: (uri: { toString(): string }) => state.diagnostics.delete(uri.toString()),
         dispose() {},
       }),
-      registerHoverProvider: (_s: unknown, p: any) => ((state.hover = p), { dispose() {} }),
+      registerHoverProvider: (_s: unknown, p: any) => {
+        state.hover ??= p;
+        state.hovers.push(p);
+        return { dispose() {} };
+      },
+      registerCompletionItemProvider: (_s: unknown, p: any, ...triggers: string[]) => {
+        state.completion = p;
+        state.completionTriggers = triggers;
+        return { dispose() {} };
+      },
+      registerInlineCompletionItemProvider: (_s: unknown, p: any) => ((state.inline = p), { dispose() {} }),
+      registerSignatureHelpProvider: (_s: unknown, p: any) => ((state.signature = p), { dispose() {} }),
       registerCodeLensProvider: (_s: unknown, p: any) => ((state.lens = p), { dispose() {} }),
     },
     commands: {
       registerCommand: (id: string, fn: any) => (state.commands.set(id, fn), { dispose() {} }),
+      executeCommand: async (id: string) => {
+        state.executed.push(id);
+      },
     },
     window: {
       get activeTextEditor() {
@@ -197,6 +299,26 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
       showInformationMessage: (m: string) => state.messages.push(m),
       showWarningMessage: (m: string) => state.messages.push(m),
       setStatusBarMessage: (m: string) => state.messages.push(m),
+      createQuickPick: () => {
+        const handlers: Record<string, (v?: any) => void> = {};
+        const pick: any = {
+          items: [],
+          selectedItems: [],
+          onDidChangeValue: (fn: any) => (handlers.value = fn),
+          onDidAccept: (fn: any) => (handlers.accept = fn),
+          onDidHide: (fn: any) => (handlers.hide = fn),
+          show() {},
+          hide: () => handlers.hide?.(),
+          dispose() {},
+          type: (v: string) => handlers.value?.(v),
+          accept: (item: any) => {
+            pick.selectedItems = [item];
+            handlers.accept?.();
+          },
+        };
+        state.quickPick = pick;
+        return pick;
+      },
     },
   };
   return { vscode, state };
@@ -425,4 +547,171 @@ test('hover names the tables a formula uses', () => {
   );
   const hover = state.hover!.provideHover(doc, new Position(7, 5));
   assert.match(hover.contents.value, /Uses `rates` \(line 1\)/);
+});
+
+// ---------------------------------------------------------------------------
+// Formula assistance
+
+const CALC = [
+  '| Product | Qty | Price |', // 0
+  '|---|---|---|', // 1
+  '| Coffee | 3 | 4.50 |', // 2
+  '<!-- calc name=sales', // 3
+  'C4 = SU', // 4
+  'B4 = ROUND(B2, ', // 5
+  'B5 = SUM([Pr', // 6
+  '-->', // 7
+  '',
+].join('\n');
+
+const end = (doc: FakeDocument, line: number) => new Position(line, doc.lineAt(line).text.length);
+
+test('completion: functions best first with documentation, then columns and tables', () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC);
+  const list = state.completion!.provideCompletionItems(doc, end(doc, 4));
+  assert.equal(list.isIncomplete, true);
+  const labels = list.items.map((i: any) => i.label.label);
+  assert.deepEqual(labels.slice(0, 3), ['SUM', 'SUMIF', 'SUMIFS']);
+  const sum = list.items[0];
+  assert.equal(sum.insertText.value, 'SUM($1)$0');
+  assert.equal(sum.label.detail, '(...)');
+  assert.equal(sum.preselect, true);
+  assert.equal(sum.command.command, 'editor.action.triggerParameterHints');
+  assert.match(sum.documentation.value, /SUM\(\.\.\.\)/);
+  assert.match(sum.documentation.value, /Sum\./);
+  assert.deepEqual([sum.range.start.character, sum.range.end.character], [5, 7]);
+  // Outside a formula: nothing.
+  assert.equal(state.completion!.provideCompletionItems(doc, new Position(0, 3)), undefined);
+  assert.deepEqual(state.completionTriggers, ['[', '=']);
+});
+
+test('completion: column names inside brackets close the bracket', () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC);
+  const items = state.completion!.provideCompletionItems(doc, end(doc, 6));
+  assert.deepEqual(
+    items.map((i: any) => [i.label.label, i.insertText]),
+    [
+      ['Product', 'Product]'],
+      ['Qty', 'Qty]'],
+      ['Price', 'Price]'],
+    ],
+  );
+});
+
+test('completion: table names and functions without parameters', () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC.replace('C4 = SU', 'C4 = SA'));
+  const labels = state.completion!.provideCompletionItems(doc, end(doc, 4)).items.map((i: any) => i.label.label);
+  assert.ok(labels.includes('sales!'), labels.join());
+  const today = new FakeDocument(CALC.replace('C4 = SU', 'C4 = TOD'));
+  const item = state.completion!.provideCompletionItems(today, end(today, 4)).items[0];
+  assert.equal(item.insertText.value, 'TODAY()$0');
+  assert.equal(item.command, undefined);
+});
+
+test('inline suggestion: the best function from the first letter, or the item selected in the list', () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC.replace('C4 = SU', 'C4 = S'));
+  const [item] = state.inline!.provideInlineCompletionItems(doc, end(doc, 4), {});
+  assert.equal(item.insertText.value, 'SUM($1)$0');
+  assert.deepEqual([item.range.start.character, item.range.end.character], [5, 6]);
+  const range = new Range(new Position(4, 5), new Position(4, 6));
+  const [selected] = state.inline!.provideInlineCompletionItems(doc, end(doc, 4), {
+    selectedCompletionInfo: { text: 'SUMIFS', range },
+  });
+  assert.equal(selected.insertText.value, 'SUMIFS($1)$0');
+  assert.equal(state.inline!.provideInlineCompletionItems(new FakeDocument('S'), new Position(0, 1), {}), undefined);
+  const manual = loadExtension({ suggestions: 'manual' });
+  assert.equal(manual.inline!.provideInlineCompletionItems(doc, end(doc, 4), {}), undefined);
+});
+
+test('parameter hints highlight the current argument', () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC);
+  const help = state.signature!.provideSignatureHelp(doc, end(doc, 5));
+  const sig = help.signatures[0];
+  assert.equal(sig.label, 'ROUND(x, n)');
+  assert.equal(help.activeParameter, 1);
+  assert.doesNotMatch(sig.documentation.value, /ROUND\(x, n\)/, 'the signature is not repeated');
+  assert.deepEqual(
+    sig.parameters.map((p: any) => sig.label.slice(...p.label)),
+    ['x', 'n'],
+  );
+  assert.equal(state.signature!.provideSignatureHelp(doc, end(doc, 4)), undefined);
+});
+
+test('hover documents a function name in a formula', () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC);
+  const assistHover = state.hovers[1]!;
+  const h = assistHover.provideHover(doc, new Position(5, 7));
+  assert.match(h.contents.value, /ROUND\(x, n\)/);
+  assert.equal(assistHover.provideHover(doc, new Position(0, 3)), undefined);
+});
+
+test('the list opens automatically from the second letter of a function name', async () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC);
+  state.activeEditor = { document: doc, edit: async () => true };
+  const type = (line: number, character: number, text: string) =>
+    state.fire('change', {
+      document: doc,
+      contentChanges: [{ text, range: new Range(new Position(line, character), new Position(line, character)) }],
+    });
+  type(4, 6, 'U'); // "SU"
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(state.executed, ['editor.action.triggerSuggest']);
+  type(5, 10, 'B'); // inside ROUND(...: prefix "B" alone
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(state.executed, ['editor.action.triggerSuggest']);
+});
+
+test('function browser: searchable list grouped by category, inserts into a formula', async () => {
+  const state = loadExtension();
+  const doc = new FakeDocument(CALC.replace('C4 = SU', 'C4 = '));
+  const snippets: string[] = [];
+  state.activeEditor = {
+    document: doc,
+    selection: { active: end(doc, 4) },
+    edit: async () => true,
+    insertSnippet: async (s: any) => (snippets.push(s.value), true),
+  } as any;
+  const done = state.commands.get('markdown-calc.browseFunctions')!();
+  const pick = state.quickPick;
+  assert.equal(pick.items[0].kind, -1, 'category separator first');
+  assert.equal(pick.items[0].label, 'Aggregates');
+  assert.ok(!pick.items.some((i: any) => i.detail?.includes('`')), 'plain text details');
+  pick.type('working days');
+  assert.deepEqual(
+    pick.items.map((i: any) => i.label),
+    ['NETWORKDAYS', 'WORKDAY'],
+  );
+  pick.accept(pick.items[0]);
+  await done;
+  assert.deepEqual(snippets, ['NETWORKDAYS($1)$0']);
+  assert.ok(state.executed.includes('editor.action.triggerParameterHints'));
+});
+
+test('function browser outside a formula opens the function reference', async () => {
+  const state = loadExtension();
+  const doc = new FakeDocument('# Notes\n');
+  state.activeEditor = { document: doc, selection: { active: new Position(0, 2) }, edit: async () => true } as any;
+  const done = state.commands.get('markdown-calc.browseFunctions')!();
+  const pick = state.quickPick;
+  pick.accept(pick.items.find((i: any) => i.label === 'XLOOKUP'));
+  await done;
+  assert.deepEqual(state.opened, ['https://markdown-calc.github.io/markdown-calc/functions/#lookup']);
+});
+
+test('descriptions follow the display language or the setting', () => {
+  const fi = loadExtension();
+  fi.language = 'fi';
+  const doc = new FakeDocument(CALC);
+  const sum = fi.completion!.provideCompletionItems(doc, end(doc, 4)).items[0];
+  assert.match(sum.documentation.value, /Summa\./);
+  assert.equal(sum.label.description, 'Koostefunktiot');
+  const de = loadExtension({ functionLanguage: 'de' });
+  assert.match(de.completion!.provideCompletionItems(doc, end(doc, 4)).items[0].documentation.value, /Summe\./);
 });

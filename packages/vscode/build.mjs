@@ -19,6 +19,11 @@ if (process.argv.includes('--tests')) {
   await esbuild.build({ ...options, entryPoints: ['test/integration/suite.ts'], outfile: 'dist-test/suite.cjs' });
 }
 
+if (process.argv.includes('--demo')) {
+  // Host side of the README animations (scripts/demo/record.mjs).
+  await esbuild.build({ ...options, entryPoints: ['scripts/demo/host.ts'], outfile: 'dist-test/demo.cjs' });
+}
+
 if (process.argv.includes('--watch')) {
   const ctx = await esbuild.context(options);
   await ctx.watch();

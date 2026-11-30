@@ -26,9 +26,17 @@
 (when (boundp 'trusted-content)
   (setq trusted-content :all))
 
+;; Record that the server published diagnostics, independently of how Flymake shows them.
+(defvar markdown-calc-test-published nil)
+(advice-add 'eglot-handle-notification :before
+            (lambda (_server method &rest params)
+              (when (and (eq method 'textDocument/publishDiagnostics) (plist-get params :diagnostics))
+                (setq markdown-calc-test-published t))))
+
 (let* ((server (expand-file-name (or (getenv "MARKDOWN_CALC_SERVER") (error "MARKDOWN_CALC_SERVER is not set"))))
        (fixture (expand-file-name (or (getenv "MARKDOWN_CALC_FIXTURE") (error "MARKDOWN_CALC_FIXTURE is not set"))))
-       (dir (make-temp-file "markdown-calc" t))
+       ;; A directory name with a trailing slash: Eglot in Emacs 32 matches files to the project by it.
+       (dir (file-name-as-directory (make-temp-file "markdown-calc" t)))
        (file (expand-file-name "report.md" dir)))
   (copy-file fixture file t)
   (find-file file)
@@ -39,10 +47,13 @@
   (let ((info (plist-get (eglot--server-info (eglot-current-server)) :name)))
     (markdown-calc-test-check "server info" (equal info "markdown-calc-language-server") info))
 
-  ;; Diagnostics: the Sum row divides by zero (line 7).
-  (flymake-start)
+  ;; Diagnostics: the Sum row divides by zero (line 7). The server must publish them, and
+  ;; Eglot hands them to Flymake itself; Flymake is started by hand only if nothing arrives.
   (markdown-calc-test-check "diagnostics are published"
-                     (markdown-calc-test-wait 10 (lambda () (progn (flymake-start) (flymake-diagnostics)))))
+                            (markdown-calc-test-wait 10 (lambda () markdown-calc-test-published)))
+  (unless (markdown-calc-test-wait 5 #'flymake-diagnostics)
+    (flymake-start)
+    (markdown-calc-test-wait 10 #'flymake-diagnostics))
   (let ((diag (car (flymake-diagnostics))))
     (markdown-calc-test-check "the error is on the Sum row"
                        (and diag (= (line-number-at-pos (flymake-diagnostic-beg diag)) 7)

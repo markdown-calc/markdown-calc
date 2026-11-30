@@ -104,6 +104,107 @@ test('toggle grid command flips the setting', async () => {
   await vscode.commands.executeCommand('markdown-calc.toggleGrid');
 });
 
+// ---------------------------------------------------------------------------
+// Formula assistance
+
+const FORMULAS = [
+  '| Product | Qty | Price |',
+  '|---|---|---|',
+  '| Coffee | 3 | 4.50 |',
+  '<!-- calc',
+  'C4 = ',
+  'B4 = ROUND(B2, ',
+  '-->',
+  '',
+].join('\n');
+
+/** A new untitled Markdown editor with the cursor at the end of `line`. */
+async function scratch(content = FORMULAS, line = 4): Promise<vscode.TextEditor> {
+  const doc = await vscode.workspace.openTextDocument({ language: 'markdown', content });
+  const editor = await vscode.window.showTextDocument(doc);
+  const end = doc.lineAt(line).range.end;
+  editor.selection = new vscode.Selection(end, end);
+  return editor;
+}
+
+async function typeText(text: string): Promise<void> {
+  for (const ch of text) {
+    await vscode.commands.executeCommand('type', { text: ch });
+    await sleep(50);
+  }
+}
+
+test('completion offers functions in a calc block, best first, with documentation', async () => {
+  const editor = await scratch(FORMULAS.replace('C4 = ', 'C4 = SU'));
+  const list = await vscode.commands.executeCommand<vscode.CompletionList>(
+    'vscode.executeCompletionItemProvider',
+    editor.document.uri,
+    editor.selection.active,
+  );
+  const ours = list.items.filter((i) => i.kind === vscode.CompletionItemKind.Function);
+  const label = (i: vscode.CompletionItem) => (typeof i.label === 'string' ? i.label : i.label.label);
+  assert.deepEqual(ours.slice(0, 3).map(label), ['SUM', 'SUMIF', 'SUMIFS']);
+});
+
+test('parameter hints show the signature and the current argument', async () => {
+  const editor = await scratch(FORMULAS, 5);
+  const help = await vscode.commands.executeCommand<vscode.SignatureHelp>(
+    'vscode.executeSignatureHelpProvider',
+    editor.document.uri,
+    editor.selection.active,
+  );
+  assert.equal(help.signatures[0]!.label, 'ROUND(x, n)');
+  assert.equal(help.activeParameter, 1);
+});
+
+test('hover documents a function name', async () => {
+  const editor = await scratch(FORMULAS, 5);
+  const hovers = await vscode.commands.executeCommand<vscode.Hover[]>(
+    'vscode.executeHoverProvider',
+    editor.document.uri,
+    new vscode.Position(5, 7),
+  );
+  const text = hovers
+    .flatMap((h) => h.contents)
+    .map((c) => (typeof c === 'string' ? c : c.value))
+    .join('\n');
+  assert.match(text, /ROUND\(x, n\)/);
+});
+
+test('typing two letters opens the list; accepting inserts the function with parentheses', async () => {
+  const editor = await scratch();
+  await typeText('SU');
+  // The list opens asynchronously (slower in older VS Code versions); accepting does nothing
+  // until it is open, so keep trying for a while.
+  const start = Date.now();
+  while (editor.document.lineAt(4).text !== 'C4 = SUM()' && Date.now() - start < 5000) {
+    await vscode.commands.executeCommand('acceptSelectedSuggestion');
+    await sleep(200);
+  }
+  assert.equal(editor.document.lineAt(4).text, 'C4 = SUM()', 'the list opened and SUM() was inserted');
+  assert.equal(editor.selection.active.character, 'C4 = SUM('.length, 'cursor between the parentheses');
+  await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+});
+
+test('the grey inline suggestion completes the first letter with Tab', async () => {
+  const editor = await scratch();
+  await typeText('S');
+  await vscode.commands.executeCommand('editor.action.inlineSuggest.trigger');
+  await sleep(500);
+  await vscode.commands.executeCommand('editor.action.inlineSuggest.commit');
+  await until(
+    () => (editor.document.lineAt(4).text === 'C4 = SUM()' ? true : undefined),
+    `SUM() from the inline suggestion, line is "${editor.document.lineAt(4).text}"`,
+    5000,
+  );
+  await vscode.commands.executeCommand('workbench.action.revertAndCloseActiveEditor');
+});
+
+test('the function browser command is registered', async () => {
+  const commands = await vscode.commands.getCommands(true);
+  assert.ok(commands.includes('markdown-calc.browseFunctions'));
+});
+
 export async function run(): Promise<void> {
   const failures: string[] = [];
   for (const [name, fn] of tests) {

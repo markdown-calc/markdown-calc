@@ -24,6 +24,24 @@ export { CATEGORY_TITLES, FUNCTION_DOCS, FUNCTION_NAMES, type FunctionDoc } from
 export { cellSpans, gridFor, type ColumnLetters, type Grid, type RowLabel } from './grid.ts';
 export { displayWidth } from './text.ts';
 export { colName } from './formula.ts';
+export {
+  activeParameter,
+  callAt,
+  formulaContext,
+  functionInfo,
+  functionList,
+  parseParameters,
+  resolveLanguage,
+  searchFunctions,
+  suggestFunctions,
+  SUPPORTED_LANGUAGES,
+  type CallContext,
+  type FormulaContext,
+  type FunctionInfo,
+  type Language,
+  type Parameter,
+} from './assist.ts';
+export { TRANSLATIONS } from './functions.i18n.ts';
 
 export interface Options extends CalcOptions {}
 

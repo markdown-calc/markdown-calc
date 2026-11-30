@@ -28,6 +28,7 @@ npm run check        # everything CI checks: lint, format, typecheck, tests, doc
 | `npm run check:docs` | Checks the generated parts and runs `markdown-calc --check` on README, SPEC and the examples |
 | `npm run test:compat` | Evaluates about 120 formulas in markdown-calc and LibreOffice Calc (needs `soffice`) |
 | `npm run test:vscode -w packages/vscode` | Runs the extension in a real VS Code (`VSCODE_VERSION=1.90.0`, `stable` or `insiders`) |
+| `npm run demo -w packages/vscode` | Re-records the README animations (`packages/vscode/images/*.gif`) in a real VS Code; needs Docker. Run it when a feature they show changes. |
 | `npm run test:obsidian -w packages/obsidian` | Runs the plugin in real Obsidian versions (`OBSIDIAN_VERSIONS=earliest/earliest,latest/latest`) |
 | `node packages/core/src/cli.ts file.md` | Runs the CLI from source |
 
