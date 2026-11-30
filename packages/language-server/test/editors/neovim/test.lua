@@ -2,7 +2,8 @@
 -- Run: MARKDOWN_CALC_SERVER=/path/to/dist/server.js nvim --headless -u NONE -l test.lua <fixture.md>
 -- Exits with status 0 when every check passes.
 
-local server = os.getenv('MARKDOWN_CALC_SERVER') or error('MARKDOWN_CALC_SERVER is not set')
+-- Absolute path: the server is started from the test's working directory, not from here.
+local server = vim.fn.fnamemodify(os.getenv('MARKDOWN_CALC_SERVER') or error('MARKDOWN_CALC_SERVER is not set'), ':p')
 local fixture = arg[1] or error('usage: nvim --headless -u NONE -l test.lua <fixture.md>')
 local failures = 0
 

@@ -21,8 +21,8 @@
       (accept-process-output nil 0.1))
     (funcall predicate)))
 
-(let* ((server (or (getenv "MARKDOWN_CALC_SERVER") (error "MARKDOWN_CALC_SERVER is not set")))
-       (fixture (or (getenv "MARKDOWN_CALC_FIXTURE") (error "MARKDOWN_CALC_FIXTURE is not set")))
+(let* ((server (expand-file-name (or (getenv "MARKDOWN_CALC_SERVER") (error "MARKDOWN_CALC_SERVER is not set"))))
+       (fixture (expand-file-name (or (getenv "MARKDOWN_CALC_FIXTURE") (error "MARKDOWN_CALC_FIXTURE is not set"))))
        (dir (make-temp-file "markdown-calc" t))
        (file (expand-file-name "report.md" dir)))
   (copy-file fixture file t)
