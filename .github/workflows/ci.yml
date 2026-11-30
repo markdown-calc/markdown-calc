@@ -96,7 +96,7 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run package -w packages/vscode
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: markdown-calc-vscode-vsix
           path: packages/vscode/markdown-calc-vscode.vsix
