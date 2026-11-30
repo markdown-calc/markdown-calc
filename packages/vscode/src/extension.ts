@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { processMarkdown, type DecimalSep, type Result } from 'markdown-calc';
+import { registerAssist } from './assist.ts';
 import { formulaAt, gridFor, minimalEdit, referencedTables } from './logic.ts';
 
 const SOURCE = 'markdown-calc';
@@ -236,6 +237,9 @@ export function activate(context: vscode.ExtensionContext): void {
       },
     ),
   );
+
+  // Function suggestions, parameter hints and the function browser.
+  registerAssist(context, (doc) => analyzer.analyze(doc));
 
   vscode.workspace.textDocuments.forEach(updateDiagnostics);
   updateVisibleGrids();

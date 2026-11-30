@@ -12,6 +12,9 @@ The VS Code extension has its own changelog in
 
 ### Added
 
+* Formula assistance API for editors (`formulaContext`, `suggestFunctions`, `searchFunctions`,
+  `functionInfo`, `callAt`) and function descriptions in Finnish, Swedish and German. The VS Code
+  extension uses it for function suggestions, parameter hints and a function browser.
 * Spreadsheet formulas in `<!-- calc -->` blocks with write-back of results; Mermaid charts from
   `<!-- chart -->` directives.
 * Functions following OpenFormula: aggregates, conditional sums, rounding, logic, dates and times,

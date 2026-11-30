@@ -1,0 +1,18 @@
+{
+  "command.recalculate": "Recalculate Tables and Charts",
+  "command.toggleGrid": "Toggle Formula Grid",
+  "command.browseFunctions": "Browse Functions",
+  "config.recalculateOnSave": "Recalculate formulas and regenerate charts when a Markdown file is saved.",
+  "config.decimal": "Decimal separator for tables whose decimal separator is not set (calc block `decimal=` or front matter) and cannot be detected from the numbers.",
+  "config.locale": "Locale for number and date formats when a table or document does not set one (`locale=` in the calc block or `markdown-calc: { locale: … }` in front matter), for example `fi-FI`, `en-US`, `de-DE`. Empty: ISO dates (`2026-11-30`) and the decimal separator detected from the table.",
+  "config.today": "Value of `TODAY()` and `NOW()` when the document does not set `today`: an ISO date such as `2026-11-30`, or `now` for the system clock (the file then changes from day to day). Empty: `TODAY()` is an error unless the document fixes the date.",
+  "config.diagnostics": "Show formula errors in the Problems panel while editing.",
+  "config.codeLens": "Show a Recalculate action above calc blocks and chart directives.",
+  "config.grid": "Show spreadsheet row numbers to the left of and column letters (A, B, C, …) above tables that have a calc block. Letters use the blank line above the table, or the delimiter row if there is none.",
+  "config.suggestions": "Function suggestions in calc blocks and `=` cells. Parameter hints and **Browse Functions** are always available; `Ctrl+Space` opens the list in every mode.",
+  "config.suggestions.auto": "Grey inline suggestion from the first letter (Tab accepts), list from the second letter.",
+  "config.suggestions.inline": "Grey inline suggestion only; open the list with Ctrl+Space.",
+  "config.suggestions.manual": "No automatic suggestions; open the list with Ctrl+Space.",
+  "config.functionLanguage": "Language of the function descriptions in suggestions, parameter hints and **Browse Functions**. Function names are always the same (`SUM`, `IF`).",
+  "config.functionLanguage.auto": "The VS Code display language (English if it is not supported)."
+}

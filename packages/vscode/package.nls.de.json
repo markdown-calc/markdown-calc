@@ -1,0 +1,18 @@
+{
+  "command.recalculate": "Tabellen und Diagramme neu berechnen",
+  "command.toggleGrid": "Formelraster ein-/ausblenden",
+  "command.browseFunctions": "Funktionen durchsuchen",
+  "config.recalculateOnSave": "Formeln und Diagramme beim Speichern einer Markdown-Datei neu berechnen.",
+  "config.decimal": "Dezimaltrennzeichen für Tabellen, deren Dezimaltrennzeichen nicht festgelegt ist (`decimal=` im calc-Block oder Front Matter) und sich nicht aus den Zahlen ermitteln lässt.",
+  "config.locale": "Gebietsschema für Zahlen- und Datumsformate, wenn eine Tabelle oder ein Dokument keines festlegt (`locale=` im calc-Block oder `markdown-calc: { locale: … }` im Front Matter), zum Beispiel `fi-FI`, `en-US`, `de-DE`. Leer: ISO-Datumsangaben (`2026-11-30`) und das aus der Tabelle ermittelte Dezimaltrennzeichen.",
+  "config.today": "Wert von `TODAY()` und `NOW()`, wenn das Dokument `today` nicht festlegt: ein ISO-Datum wie `2026-11-30` oder `now` für die Systemuhr (die Datei ändert sich dann täglich). Leer: `TODAY()` ist ein Fehler, sofern das Dokument das Datum nicht festlegt.",
+  "config.diagnostics": "Formelfehler beim Bearbeiten im Bereich „Probleme“ anzeigen.",
+  "config.codeLens": "Über calc-Blöcken und Diagrammdirektiven eine Aktion zum Neuberechnen anzeigen.",
+  "config.grid": "Zeilennummern links und Spaltenbuchstaben (A, B, C, …) über Tabellen mit calc-Block anzeigen. Die Buchstaben stehen in der Leerzeile über der Tabelle oder, falls keine vorhanden ist, in der Trennzeile.",
+  "config.suggestions": "Funktionsvorschläge in calc-Blöcken und `=`-Zellen. Parameterhinweise und **Funktionen durchsuchen** sind immer verfügbar; `Strg+Leertaste` öffnet die Liste in jedem Modus.",
+  "config.suggestions.auto": "Grauer Inline-Vorschlag ab dem ersten Buchstaben (Tab übernimmt), Liste ab dem zweiten Buchstaben.",
+  "config.suggestions.inline": "Nur grauer Inline-Vorschlag; die Liste mit Strg+Leertaste öffnen.",
+  "config.suggestions.manual": "Keine automatischen Vorschläge; die Liste mit Strg+Leertaste öffnen.",
+  "config.functionLanguage": "Sprache der Funktionsbeschreibungen in Vorschlägen, Parameterhinweisen und **Funktionen durchsuchen**. Die Funktionsnamen bleiben immer gleich (`SUM`, `IF`).",
+  "config.functionLanguage.auto": "Die Anzeigesprache von VS Code (Englisch, falls nicht unterstützt)."
+}

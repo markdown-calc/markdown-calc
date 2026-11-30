@@ -1,0 +1,18 @@
+{
+  "command.recalculate": "Laske taulukot ja kaaviot uudelleen",
+  "command.toggleGrid": "Näytä tai piilota kaavaruudukko",
+  "command.browseFunctions": "Selaa funktioita",
+  "config.recalculateOnSave": "Laske kaavat ja kaaviot uudelleen, kun Markdown-tiedosto tallennetaan.",
+  "config.decimal": "Desimaalierotin taulukoille, joiden desimaalierotinta ei ole asetettu (calc-lohkon `decimal=` tai front matter) eikä sitä voi päätellä luvuista.",
+  "config.locale": "Lukujen ja päivämäärien muotoilun kieli- ja maa-asetus, kun taulukko tai dokumentti ei aseta sitä (`locale=` calc-lohkossa tai `markdown-calc: { locale: … }` front matterissa), esimerkiksi `fi-FI`, `en-US`, `de-DE`. Tyhjä: ISO-päivämäärät (`2026-11-30`) ja taulukosta päätelty desimaalierotin.",
+  "config.today": "Funktioiden `TODAY()` ja `NOW()` arvo, kun dokumentti ei aseta `today`-arvoa: ISO-päivämäärä kuten `2026-11-30` tai `now` järjestelmän kellolle (tiedosto muuttuu silloin päivittäin). Tyhjä: `TODAY()` on virhe, ellei dokumentti kiinnitä päivämäärää.",
+  "config.diagnostics": "Näytä kaavavirheet Ongelmat-paneelissa muokatessa.",
+  "config.codeLens": "Näytä Laske uudelleen -toiminto calc-lohkojen ja kaaviodirektiivien yläpuolella.",
+  "config.grid": "Näytä rivinumerot vasemmalla ja sarakekirjaimet (A, B, C, …) yläpuolella taulukoissa, joilla on calc-lohko. Kirjaimet näytetään taulukon yläpuolisella tyhjällä rivillä tai, jos sitä ei ole, erotinrivillä.",
+  "config.suggestions": "Funktioehdotukset calc-lohkoissa ja `=`-soluissa. Parametrivihjeet ja **Selaa funktioita** ovat aina käytössä; `Ctrl+Space` avaa listan kaikissa tiloissa.",
+  "config.suggestions.auto": "Harmaa ehdotus ensimmäisestä kirjaimesta (Tab hyväksyy), lista toisesta kirjaimesta.",
+  "config.suggestions.inline": "Vain harmaa ehdotus; lista avautuu näppäimillä Ctrl+Space.",
+  "config.suggestions.manual": "Ei automaattisia ehdotuksia; lista avautuu näppäimillä Ctrl+Space.",
+  "config.functionLanguage": "Funktioiden kuvausten kieli ehdotuksissa, parametrivihjeissä ja **Selaa funktioita** -näkymässä. Funktioiden nimet ovat aina samat (`SUM`, `IF`).",
+  "config.functionLanguage.auto": "VS Coden näyttökieli (englanti, jos kieltä ei tueta)."
+}

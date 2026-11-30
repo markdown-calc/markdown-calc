@@ -1,0 +1,18 @@
+{
+  "command.recalculate": "Beräkna om tabeller och diagram",
+  "command.toggleGrid": "Visa eller dölj formelrutnätet",
+  "command.browseFunctions": "Bläddra bland funktioner",
+  "config.recalculateOnSave": "Beräkna om formler och diagram när en Markdown-fil sparas.",
+  "config.decimal": "Decimaltecken för tabeller där decimaltecknet inte är angivet (calc-blockets `decimal=` eller front matter) och inte kan avgöras från talen.",
+  "config.locale": "Språk- och regioninställning för tal- och datumformat när en tabell eller ett dokument inte anger någon (`locale=` i calc-blocket eller `markdown-calc: { locale: … }` i front matter), till exempel `fi-FI`, `en-US`, `de-DE`. Tomt: ISO-datum (`2026-11-30`) och decimaltecknet som avläses från tabellen.",
+  "config.today": "Värdet av `TODAY()` och `NOW()` när dokumentet inte anger `today`: ett ISO-datum som `2026-11-30`, eller `now` för systemklockan (filen ändras då från dag till dag). Tomt: `TODAY()` ger ett fel om inte dokumentet fastställer datumet.",
+  "config.diagnostics": "Visa formelfel i panelen Problem under redigering.",
+  "config.codeLens": "Visa åtgärden Beräkna om ovanför calc-block och diagramdirektiv.",
+  "config.grid": "Visa radnummer till vänster om och kolumnbokstäver (A, B, C, …) ovanför tabeller som har ett calc-block. Bokstäverna visas på den tomma raden ovanför tabellen, eller på avgränsningsraden om det inte finns någon.",
+  "config.suggestions": "Funktionsförslag i calc-block och `=`-celler. Parametertips och **Bläddra bland funktioner** finns alltid; `Ctrl+Space` öppnar listan i alla lägen.",
+  "config.suggestions.auto": "Grått förslag från första bokstaven (Tab godkänner), lista från andra bokstaven.",
+  "config.suggestions.inline": "Endast grått förslag; öppna listan med Ctrl+Space.",
+  "config.suggestions.manual": "Inga automatiska förslag; öppna listan med Ctrl+Space.",
+  "config.functionLanguage": "Språket för funktionsbeskrivningarna i förslag, parametertips och **Bläddra bland funktioner**. Funktionsnamnen är alltid desamma (`SUM`, `IF`).",
+  "config.functionLanguage.auto": "Visningsspråket i VS Code (engelska om det inte stöds)."
+}

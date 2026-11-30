@@ -23,6 +23,28 @@ D4 = SUM(D:D)
 
 ## Features
 
+- **Function suggestions while you write a formula** in a calc block or an `=` cell:
+  - type the first letter and the most likely function appears in grey (`S` → `SUM()`);
+    **Tab** accepts it;
+  - from the second letter a list opens, commonly used functions first (`SUM`, `IF`,
+    `AVERAGE`, …), then names containing what you typed (`LOOK` finds `XLOOKUP` and
+    `VLOOKUP`), with the signature and a description of each; column names (`[Price]`) and
+    table names (`rates!`) are listed too, and `[` lists the columns;
+  - accepting inserts `SUM()` with the cursor between the parentheses, and **parameter hints**
+    show the arguments, highlighting the one you are typing (`ROUND(x, n)`);
+  - hovering over a function name in a formula shows its description.
+
+  `Ctrl+Space` opens the list at any time. `markdown-calc.suggestions` chooses between this
+  behaviour (`auto`), the grey suggestion only (`inline`) and no automatic suggestions
+  (`manual`).
+- **Browse Functions** (**markdown-calc: Browse Functions** in the command palette): all
+  functions grouped by category with their signatures and descriptions, searchable by name or
+  description (`round`, `working days`). Choosing a function inserts it into the formula at the
+  cursor, or opens the online function reference when the cursor is not in a formula.
+- **Descriptions in your language**: function descriptions, commands and settings are available
+  in English, Finnish, Swedish and German, following the VS Code display language
+  (`markdown-calc.functionLanguage` overrides it). Function names stay the same in every
+  language, as in the file.
 - **Recalculate on save** (or run **markdown-calc: Recalculate Tables and Charts** from the command
   palette or the editor context menu).
 - **Formula grid**: tables with a calc block show spreadsheet row numbers on the left and
@@ -61,6 +83,8 @@ D4 = SUM(D:D)
 | `markdown-calc.diagnostics` | `true` | Show formula errors in the Problems panel. |
 | `markdown-calc.codeLens` | `true` | Show the code lens above calc blocks and charts. |
 | `markdown-calc.grid` | `true` | Show the formula grid (row numbers and column letters). **markdown-calc: Toggle Formula Grid** switches it on and off. |
+| `markdown-calc.suggestions` | `"auto"` | Function suggestions: `auto` (grey suggestion from the first letter, list from the second), `inline` (grey suggestion only) or `manual` (`Ctrl+Space` only). |
+| `markdown-calc.functionLanguage` | `"auto"` | Language of the function descriptions: `auto` (VS Code display language), `en`, `fi`, `sv` or `de`. |
 
 ## Syntax
 
