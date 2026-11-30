@@ -21,6 +21,11 @@
       (accept-process-output nil 0.1))
     (funcall predicate)))
 
+;; Emacs 30 disables Flymake backends (and so Eglot's diagnostics) in files it does not trust;
+;; the test file is a copy of our own fixture in a temporary directory.
+(when (boundp 'trusted-content)
+  (setq trusted-content :all))
+
 (let* ((server (expand-file-name (or (getenv "MARKDOWN_CALC_SERVER") (error "MARKDOWN_CALC_SERVER is not set"))))
        (fixture (expand-file-name (or (getenv "MARKDOWN_CALC_FIXTURE") (error "MARKDOWN_CALC_FIXTURE is not set"))))
        (dir (make-temp-file "markdown-calc" t))
