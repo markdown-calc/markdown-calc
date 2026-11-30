@@ -1,0 +1,17 @@
+{
+  "name": "mdcalc-playground",
+  "private": true,
+  "type": "module",
+  "description": "Browser playground for mdcalc, published to GitHub Pages",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --conditions=source --test \"test/*.test.ts\""
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "marked": "18.2.0",
+    "mdcalc": "*",
+    "typescript": "^7.0.2"
+  }
+}
