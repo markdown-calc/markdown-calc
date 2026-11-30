@@ -36,7 +36,7 @@ E5 = SUM(E:E)
 xychart-beta
   title "Working days per phase"
   x-axis "Task" ["Specification", "Implementation", "Testing"]
-  y-axis "Workdays"
+  y-axis "Workdays" 0 --> 40
   bar [9, 32, 15]
 ```
 
@@ -87,7 +87,7 @@ E9 = E8 * 95 :: #,##0.00 €
 xychart-beta
   title "Hours worked"
   x-axis "Day" ["Mon", "Tue", "Wed", "Thu", "Fri"]
-  y-axis "h"
+  y-axis "h" 0 --> 10
   bar [8, 8.75, 6, 8.25, 6]
 ```
 

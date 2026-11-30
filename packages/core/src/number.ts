@@ -24,8 +24,7 @@ export interface ParsedNumber {
 
 const SPACE_CHARS = [' ', ' ', ' '];
 
-const NUMBER_RE =
-  /^([-−+]?)(\p{Sc}?)(\s?)([-−+]?)(\d[\d.,'   ]*?)(\s?)(%|[^\d\s.,]{1,6})?$/u;
+const NUMBER_RE = /^([-−+]?)(\p{Sc}?)(\s?)([-−+]?)(\d[\d.,'   ]*?)(\s?)(%|[^\d\s.,]{1,6})?$/u;
 
 function escapeRe(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -67,7 +66,7 @@ export function parseNumber(raw: string, dec: DecimalSep): ParsedNumber | null {
     return null;
   }
 
-  let value = Number(intPart.split(thousands).join('') + (frac ? '.' + frac : ''));
+  let value = Number(intPart.split(thousands).join('') + (frac ? `.${frac}` : ''));
   if (!Number.isFinite(value)) return null;
   const negative = sign === '-' || sign === '−';
   if (negative) value = -value;
@@ -113,9 +112,7 @@ export function formatNumber(value: number, fmt: NumFormat, dec: DecimalSep): st
   let thousands = fmt.thousands;
   if (thousands === dec) thousands = ' ';
   const grouped = thousands ? ip!.replace(/\B(?=(\d{3})+(?!\d))/g, thousands) : ip!;
-  return (
-    (negative ? fmt.negSign : '') + fmt.prefix + grouped + (d > 0 ? dec + fp : '') + fmt.suffix
-  );
+  return (negative ? fmt.negSign : '') + fmt.prefix + grouped + (d > 0 ? dec + fp : '') + fmt.suffix;
 }
 
 export type FormatOverride = { kind: 'decimals'; decimals: number } | { kind: 'full'; format: NumFormat };

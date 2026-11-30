@@ -29,7 +29,7 @@ Bar is the default type. `x` is the label column (default A) and `y` the value c
 xychart-beta
   title "Sales (k€)"
   x-axis "Month" ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
-  y-axis "Sales"
+  y-axis "Sales" 0 --> 20
   bar [12.4, 13.1, 15.8, 14.2, 17.6, 19.3]
 ```
 
@@ -51,7 +51,7 @@ xychart-beta
 xychart-beta
   title "Sales and costs (k€)"
   x-axis "Month" ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
-  y-axis "k€"
+  y-axis "k€" 0 --> 20
   bar [12.4, 13.1, 15.8, 14.2, 17.6, 19.3]
   line [9.8, 10.2, 10.9, 11.5, 12, 12.4]
 ```
@@ -65,7 +65,7 @@ xychart-beta
 xychart-beta horizontal
   title "Q1 customers"
   x-axis "Month" ["Jan", "Feb", "Mar"]
-  y-axis "Customers"
+  y-axis "Customers" 0 --> 400
   bar [310, 335, 362]
 ```
 
@@ -127,6 +127,6 @@ By default summary rows are not plotted. `rows=all` includes every row.
 xychart-beta
   title "Hours, including the total"
   x-axis "Phase" ["Design", "Build", "Test", "Total"]
-  y-axis "Hours"
+  y-axis "Hours" 0 --> 100
   bar [20, 64, 16, 100]
 ```

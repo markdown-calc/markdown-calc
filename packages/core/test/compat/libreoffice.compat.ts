@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { processMarkdown } from '../../src/index.ts';
 
-const SOFFICE = process.env['MDCALC_SOFFICE'] ?? 'soffice';
+const SOFFICE = process.env.MDCALC_SOFFICE ?? 'soffice';
 const A = ['4', '1', '10', 'x', '', '7'];
 const B = ['Done', 'done', 'open', 'Doing?', '', ''];
 /** Functions LibreOffice stores in the Microsoft namespace because OpenFormula lacks them. */
@@ -26,16 +26,25 @@ interface Case {
   formula: string;
   odf: string;
   line: number;
+  /** Minimum LibreOffice version, e.g. [24, 8]. */
+  since?: [number, number];
 }
 
 function readCases(): Case[] {
   const lines = readFileSync(new URL('cases.txt', import.meta.url), 'utf8').split('\n');
   const cases: Case[] = [];
   lines.forEach((raw, i) => {
-    const line = raw.trim();
+    let line = raw.trim();
     if (!line || line.startsWith('#')) return;
+    const since = /\s+@since\s+(\d+)\.(\d+)\s*$/.exec(line);
+    if (since) line = line.slice(0, since.index);
     const [formula, odf] = line.split(' || ').map((s) => s.trim()) as [string, string?];
-    cases.push({ formula, odf: odf ?? toOpenFormula(formula), line: i + 1 });
+    cases.push({
+      formula,
+      odf: odf ?? toOpenFormula(formula),
+      line: i + 1,
+      ...(since ? { since: [Number(since[1]), Number(since[2])] as [number, number] } : {}),
+    });
   });
   return cases;
 }
@@ -92,7 +101,7 @@ function fods(cases: Case[]): string {
   const rows = cases.map(
     (c, r) =>
       `<table:table-row>${dataCell(A[r] ?? '')}${dataCell(B[r] ?? '')}<table:table-cell/>` +
-      `<table:table-cell table:formula="${xml('of:=' + c.odf)}"/></table:table-row>`,
+      `<table:table-cell table:formula="${xml(`of:=${c.odf}`)}"/></table:table-row>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>
 <office:document xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
@@ -162,7 +171,9 @@ function libreOffice(cases: Case[]): string[] {
 
 function mdcalc(cases: Case[]): string[] {
   const md = ['| a | b | c | d |', '|---|---|---|---|'];
-  cases.forEach((_, r) => md.push(`| ${A[r] ?? ''} | ${B[r] ?? ''} | | |`));
+  cases.forEach((_, r) => {
+    md.push(`| ${A[r] ?? ''} | ${B[r] ?? ''} | | |`);
+  });
   md.push('<!-- calc', ...cases.map((c, r) => `D${r + 2} = ${c.formula}`), '-->', '');
   const res = processMarkdown(md.join('\n'));
   const syntax = res.diagnostics.filter((d) => !/^D\d+: #/.test(d.message));
@@ -194,10 +205,21 @@ function agree(mine: string, theirs: string): boolean {
   return Math.abs(a - b) <= 0.5 * 10 ** -decimals + 1e-9;
 }
 
-const available = spawnSync(SOFFICE, ['--version'], { encoding: 'utf8' }).status === 0;
+const versionRun = spawnSync(SOFFICE, ['--version'], { encoding: 'utf8' });
+const available = versionRun.status === 0;
+const versionMatch = /LibreOffice\s+(\d+)\.(\d+)/.exec(versionRun.stdout ?? '');
+const version: [number, number] = versionMatch ? [Number(versionMatch[1]), Number(versionMatch[2])] : [0, 0];
+const supported = (c: Case) =>
+  !c.since || version[0] > c.since[0] || (version[0] === c.since[0] && version[1] >= c.since[1]);
 
 test('mdcalc agrees with LibreOffice Calc', { skip: !available && `${SOFFICE} not found` }, () => {
-  const cases = readCases();
+  const all = readCases();
+  const cases = all.filter(supported);
+  if (cases.length < all.length) {
+    console.log(
+      `LibreOffice ${version.join('.')}: skipping ${all.length - cases.length} cases that need a newer version`,
+    );
+  }
   const ours = mdcalc(cases);
   const theirs = libreOffice(cases);
   assert.equal(theirs.length, cases.length, 'LibreOffice returned a different number of rows');

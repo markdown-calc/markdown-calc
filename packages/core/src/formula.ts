@@ -5,6 +5,8 @@
  * Internally rows and columns are 0-based (header = row 0, column A = 0).
  */
 
+import { FUNCTION_NAMES } from './functions.ts';
+
 export type Node =
   | { t: 'num'; v: number; dec: number }
   | { t: 'str'; v: string }
@@ -38,70 +40,9 @@ export class FormulaSyntaxError extends Error {}
 /** Column index meaning "the column of the cell being calculated" (`@2`, `@:@`). */
 export const THIS_COLUMN = -1;
 
-export const FUNCTIONS = new Set([
-  'SUM',
-  'SUMIF',
-  'SUMIFS',
-  'SUMPRODUCT',
-  'COUNTIF',
-  'COUNTIFS',
-  'AVERAGEIF',
-  'AVERAGEIFS',
-  'COUNTA',
-  'COUNTBLANK',
-  'STDEV',
-  'STDEVP',
-  'VAR',
-  'VARP',
-  'ROUNDUP',
-  'ROUNDDOWN',
-  'INT',
-  'TRUNC',
-  'MOD',
-  'POWER',
-  'SQRT',
-  'CEILING',
-  'FLOOR',
-  'SIGN',
-  'IFERROR',
-  'DATE',
-  'TIME',
-  'TODAY',
-  'NOW',
-  'YEAR',
-  'MONTH',
-  'DAY',
-  'HOUR',
-  'MINUTE',
-  'SECOND',
-  'WEEKDAY',
-  'ISOWEEKNUM',
-  'EDATE',
-  'EOMONTH',
-  'DAYS',
-  'DATEDIF',
-  'NETWORKDAYS',
-  'WORKDAY',
-  'TEXT',
-  'XLOOKUP',
-  'VLOOKUP',
-  'INDEX',
-  'MATCH',
-  'AVERAGE',
-  'AVG',
-  'MEAN',
-  'MIN',
-  'MAX',
-  'COUNT',
-  'MEDIAN',
-  'PRODUCT',
-  'ROUND',
-  'ABS',
-  'IF',
-  'AND',
-  'OR',
-  'NOT',
-]);
+export { DEPRECATED_FUNCTIONS } from './functions.ts';
+/** Every function name the parser accepts (see functions.ts). */
+export const FUNCTIONS = FUNCTION_NAMES;
 
 export function colIndex(letters: string): number {
   let n = 0;
@@ -178,7 +119,7 @@ function lex(src: string): Tok[] {
       let j = i + 1;
       let v = '';
       for (;;) {
-        if (j >= src.length) throw new FormulaSyntaxError('Unterminated table name, missing \'');
+        if (j >= src.length) throw new FormulaSyntaxError("Unterminated table name, missing '");
         if (src[j] === "'") {
           if (src[j + 1] === "'") {
             v += "'";
@@ -196,6 +137,13 @@ function lex(src: string): Tok[] {
       continue;
     }
     // Absolute references from spreadsheets ($A$1, A$1, $A1, $A): the $ signs are ignored.
+    // Namespaced function names: MDCALC.NAME (mdcalc's own), COM.MICROSOFT.NAME (ODF files).
+    const dotted = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?=\s*\()/.exec(rest);
+    if (dotted) {
+      toks.push({ k: 'id', v: dotted[0], pos: i });
+      i += dotted[0].length;
+      continue;
+    }
     const absolute = /^(?:\$([A-Za-z]{1,3})\$?(\d*)|([A-Za-z]{1,3})\$(\d+))(?![\p{L}\p{N}_(])/u.exec(rest);
     if (absolute) {
       toks.push({ k: 'id', v: (absolute[1] ?? absolute[3]!) + (absolute[2] ?? absolute[4] ?? ''), pos: i });
@@ -370,7 +318,9 @@ class Parser {
     }
     if (t.k === 'id' && this.toks[this.i + 1]?.k === 'op' && this.toks[this.i + 1]?.v === '(') {
       const name = t.v.toUpperCase();
-      if (!FUNCTIONS.has(name)) throw new FormulaSyntaxError(`Unknown function ${t.v}()`);
+      // OpenDocument files store Excel-only functions as COM.MICROSOFT.NAME.
+      const plain = name.startsWith('COM.MICROSOFT.') ? name.slice('COM.MICROSOFT.'.length) : name;
+      if (!FUNCTIONS.has(plain)) throw new FormulaSyntaxError(`Unknown function ${t.v}()`);
       this.next();
       this.next();
       const args: Node[] = [];
@@ -382,7 +332,7 @@ class Parser {
         }
       }
       this.expectOp(')');
-      return { t: 'call', name, args };
+      return { t: 'call', name: plain, args };
     }
     if (t.k === 'id' && /^(TRUE|FALSE)$/i.test(t.v)) {
       this.next();
@@ -391,7 +341,10 @@ class Parser {
     if (t.k === 'table') {
       this.next();
       const resolver = this.tables(t.v);
-      if (!resolver) throw new FormulaSyntaxError(`Unknown table '${t.v}' (name a table with <!-- calc name=${/^[\w-]+$/.test(t.v) ? t.v : 'x'} -->)`);
+      if (!resolver)
+        throw new FormulaSyntaxError(
+          `Unknown table '${t.v}' (name a table with <!-- calc name=${/^[\w-]+$/.test(t.v) ? t.v : 'x'} -->)`,
+        );
       if (this.isOp('@')) throw new FormulaSyntaxError(`'@' cannot be used with another table (${t.v}!)`);
       const own = this.resolve;
       this.resolve = resolver;
@@ -452,7 +405,8 @@ class Parser {
   rangeOrRef(): Node {
     const a = this.ref();
     if (!this.isOp(':')) {
-      if (a.t === 'col' && a.col === THIS_COLUMN) throw new FormulaSyntaxError("'@' must be followed by a row (@2) or be part of @:@");
+      if (a.t === 'col' && a.col === THIS_COLUMN)
+        throw new FormulaSyntaxError("'@' must be followed by a row (@2) or be part of @:@");
       return a;
     }
     this.next();
@@ -472,9 +426,7 @@ class Parser {
     if (a.t === 'col' && b.t === 'col' && !!a.at === !!b.at) {
       return { t: a.at ? 'rowrange' : 'colrange', c1: Math.min(a.col, b.col), c2: Math.max(a.col, b.col) };
     }
-    throw new FormulaSyntaxError(
-      'A range must be cell:cell (B2:B5), column:column (B:B) or this-row cells (B@:E@)',
-    );
+    throw new FormulaSyntaxError('A range must be cell:cell (B2:B5), column:column (B:B) or this-row cells (B@:E@)');
   }
 }
 

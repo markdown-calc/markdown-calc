@@ -109,7 +109,11 @@ test('gridFor numbers rows and centres column letters on the blank line above', 
   assert.equal(grid.columns.delimiter, undefined);
   const header = src.split('\n')[2]!;
   const lettersLine = grid.columns.above!.text.slice(2);
-  for (const [letter, name] of [['A', 'Item'], ['B', 'Qty'], ['C', 'Total']] as const) {
+  for (const [letter, name] of [
+    ['A', 'Item'],
+    ['B', 'Qty'],
+    ['C', 'Total'],
+  ] as const) {
     const cellStart = header.lastIndexOf('|', header.indexOf(name));
     const cellEnd = header.indexOf('|', header.indexOf(name));
     const pos = lettersLine.indexOf(letter);

@@ -10,7 +10,8 @@
 #
 # `formula || odf-formula` gives LibreOffice a different formula where mdcalc deliberately follows
 # Excel (CEILING and FLOOR with negative numbers are Excel's, i.e. LibreOffice's CEILING.XCL).
-# Lines starting with # are comments.
+# `formula  @since 24.8` marks a case that needs that LibreOffice version or newer; older versions
+# skip it. Lines starting with # are comments.
 
 # Operators and precedence
 -2^2
@@ -132,11 +133,11 @@ TEXT(1234.5,"#,##0.00")
 TEXT(0.256,"0.0%")
 
 # Lookups
-XLOOKUP(10,A2:A7,B2:B7)
-XLOOKUP(99,A2:A7,B2:B7,"none")
-XLOOKUP("op*",B2:B7,A2:A7,0,2)
-XLOOKUP(5,A2:A4,B2:B4,0,-1)
-XLOOKUP(5,A2:A4,B2:B4,0,1)
+XLOOKUP(10,A2:A7,B2:B7)  @since 24.8
+XLOOKUP(99,A2:A7,B2:B7,"none")  @since 24.8
+XLOOKUP("op*",B2:B7,A2:A7,0,2)  @since 24.8
+XLOOKUP(5,A2:A4,B2:B4,0,-1)  @since 24.8
+XLOOKUP(5,A2:A4,B2:B4,0,1)  @since 24.8
 VLOOKUP(10,A2:B7,2,FALSE)
 VLOOKUP(99,A2:B7,2,FALSE)
 MATCH(10,A2:A7,0)

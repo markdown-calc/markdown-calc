@@ -49,7 +49,7 @@ D6 = SUM(D:D)
 xychart-beta
   title "Pay for November"
   x-axis "Person" ["Anna", "Erik", "Kate", "Victor"]
-  y-axis "€"
+  y-axis "€" 0 --> 800
   bar [632, 434.63, 420, 0]
 ```
 

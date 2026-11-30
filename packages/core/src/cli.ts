@@ -21,22 +21,26 @@ Options:
   -v, --version          Show version
 `;
 
+function parseCliArgs() {
+  return parseArgs({
+    allowPositionals: true,
+    options: {
+      write: { type: 'boolean', short: 'w' },
+      check: { type: 'boolean', short: 'c' },
+      decimal: { type: 'string', short: 'd' },
+      locale: { type: 'string', short: 'l' },
+      today: { type: 'string', short: 't' },
+      quiet: { type: 'boolean', short: 'q' },
+      help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
+    },
+  });
+}
+
 function main(): number {
-  let parsed;
+  let parsed: ReturnType<typeof parseCliArgs>;
   try {
-    parsed = parseArgs({
-      allowPositionals: true,
-      options: {
-        write: { type: 'boolean', short: 'w' },
-        check: { type: 'boolean', short: 'c' },
-        decimal: { type: 'string', short: 'd' },
-        locale: { type: 'string', short: 'l' },
-        today: { type: 'string', short: 't' },
-        quiet: { type: 'boolean', short: 'q' },
-        help: { type: 'boolean', short: 'h' },
-        version: { type: 'boolean', short: 'v' },
-      },
-    });
+    parsed = parseCliArgs();
   } catch (e) {
     process.stderr.write(`${(e as Error).message}\n\n${HELP}`);
     return 2;
@@ -48,7 +52,7 @@ function main(): number {
   }
   if (values.version) {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string };
-    process.stdout.write(pkg.version + '\n');
+    process.stdout.write(`${pkg.version}\n`);
     return 0;
   }
   if (values.decimal !== undefined && values.decimal !== ',' && values.decimal !== '.') {

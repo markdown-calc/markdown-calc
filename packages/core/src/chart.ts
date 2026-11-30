@@ -75,7 +75,10 @@ function splitList(s: string): string[] {
   return out;
 }
 
-export function renderChart(d: ChartDirective, table: ChartTable | undefined): { lines: string[]; diagnostics: Diagnostic[] } {
+export function renderChart(
+  d: ChartDirective,
+  table: ChartTable | undefined,
+): { lines: string[]; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
   const fail = (message: string) => {
     diagnostics.push({ line: d.line + 1, severity: 'error', message });
@@ -98,15 +101,15 @@ export function renderChart(d: ChartDirective, table: ChartTable | undefined): {
     return undefined;
   };
 
-  const type = (d.attrs['type'] ?? 'bar').toLowerCase();
+  const type = (d.attrs.type ?? 'bar').toLowerCase();
   if (!['bar', 'line', 'pie'].includes(type)) return fail(`chart: unknown type '${type}' (use bar, line or pie)`);
 
-  const xCol = resolve(d.attrs['x'] ?? 'A');
-  if (xCol === undefined) return fail(`chart: unknown x column '${d.attrs['x']}'`);
+  const xCol = resolve(d.attrs.x ?? 'A');
+  if (xCol === undefined) return fail(`chart: unknown x column '${d.attrs.x}'`);
 
   // Rows: data rows by default (summary rows excluded), `rows=all`, or `rows=2:5`.
   let rowIdx: number[] = [];
-  const rowsAttr = d.attrs['rows'];
+  const rowsAttr = d.attrs.rows;
   if (rowsAttr === 'all') {
     rowIdx = table.rows.map((_, i) => i).slice(1);
   } else if (rowsAttr && /^\d+:\d+$/.test(rowsAttr)) {
@@ -137,10 +140,10 @@ export function renderChart(d: ChartDirective, table: ChartTable | undefined): {
       } else series.push({ kind, col: c });
     }
   };
-  addSeries(d.attrs['bar'], 'bar');
-  addSeries(d.attrs['line'], 'line');
-  if (d.attrs['y']) addSeries(d.attrs['y'], type === 'line' ? 'line' : 'bar');
-  if (!series.length && !d.attrs['bar'] && !d.attrs['line'] && !d.attrs['y']) {
+  addSeries(d.attrs.bar, 'bar');
+  addSeries(d.attrs.line, 'line');
+  if (d.attrs.y) addSeries(d.attrs.y, type === 'line' ? 'line' : 'bar');
+  if (!series.length && !d.attrs.bar && !d.attrs.line && !d.attrs.y) {
     for (let c = 0; c < header.length; c++) {
       if (c !== xCol && isNumericColumn(c)) series.push({ kind: type === 'line' ? 'line' : 'bar', col: c });
     }
@@ -148,13 +151,13 @@ export function renderChart(d: ChartDirective, table: ChartTable | undefined): {
   if (!series.length) return fail('chart: no numeric columns to plot');
 
   const labels = rowIdx.map((r) => plainText(table.rows[r]?.[xCol] ?? ''));
-  const ind = d.indent + '  ';
+  const ind = `${d.indent}  `;
   const out: string[] = [];
-  const title = d.attrs['title'];
+  const title = d.attrs.title;
 
   if (type === 'pie') {
     const s = series[0]!;
-    out.push(d.indent + 'pie' + (d.attrs['showdata'] === 'true' ? ' showData' : '') + (title ? ` title ${title}` : ''));
+    out.push(`${d.indent}pie${d.attrs.showdata === 'true' ? ' showData' : ''}${title ? ` title ${title}` : ''}`);
     rowIdx.forEach((r, i) => {
       const v = value(r, s.col);
       if (v === null || v <= 0) {
@@ -168,14 +171,21 @@ export function renderChart(d: ChartDirective, table: ChartTable | undefined): {
       out.push(`${ind}${quote(labels[i]!)} : ${mermaidNumber(v)}`);
     });
   } else {
-    out.push(d.indent + 'xychart-beta' + (d.attrs['horizontal'] === 'true' ? ' horizontal' : ''));
+    out.push(`${d.indent}xychart-beta${d.attrs.horizontal === 'true' ? ' horizontal' : ''}`);
     if (title) out.push(`${ind}title ${quote(title)}`);
-    const xlabel = d.attrs['xlabel'] ?? plainText(header[xCol] ?? '');
-    out.push(`${ind}x-axis ${xlabel ? quote(xlabel) + ' ' : ''}[${labels.map(quote).join(', ')}]`);
-    const ylabel = d.attrs['ylabel'] ?? (series.length === 1 ? plainText(header[series[0]!.col] ?? '') : '');
-    const range =
-      d.attrs['ymin'] !== undefined && d.attrs['ymax'] !== undefined ? `${d.attrs['ymin']} --> ${d.attrs['ymax']}` : '';
-    if (ylabel || range) out.push(`${ind}y-axis${ylabel ? ' ' + quote(ylabel) : ''}${range ? ' ' + range : ''}`);
+    const xlabel = d.attrs.xlabel ?? plainText(header[xCol] ?? '');
+    out.push(`${ind}x-axis ${xlabel ? `${quote(xlabel)} ` : ''}[${labels.map(quote).join(', ')}]`);
+    const ylabel = d.attrs.ylabel ?? (series.length === 1 ? plainText(header[series[0]!.col] ?? '') : '');
+    let range = d.attrs.ymin !== undefined && d.attrs.ymax !== undefined ? `${d.attrs.ymin} --> ${d.attrs.ymax}` : '';
+    if (!range && series.some((x) => x.kind === 'bar')) {
+      // Bars must start at zero: Mermaid would otherwise start the axis near the smallest value,
+      // hiding small bars and exaggerating differences.
+      const values = series.flatMap((x) => rowIdx.map((r) => value(r, x.col) ?? 0));
+      const lo = Math.min(0, ...values);
+      const hi = Math.max(0, ...values);
+      range = `${lo < 0 ? -niceCeil(-lo) : 0} --> ${niceCeil(hi)}`;
+    }
+    if (ylabel || range) out.push(`${ind}y-axis${ylabel ? ` ${quote(ylabel)}` : ''}${range ? ` ${range}` : ''}`);
     for (const s of series) {
       const vals = rowIdx.map((r, i) => {
         const v = value(r, s.col);
@@ -192,5 +202,16 @@ export function renderChart(d: ChartDirective, table: ChartTable | undefined): {
       out.push(`${ind}${s.kind} [${vals.join(', ')}]`);
     }
   }
-  return { lines: [d.indent + '```mermaid', ...out, d.indent + '```'], diagnostics };
+  return { lines: [`${d.indent}\`\`\`mermaid`, ...out, `${d.indent}\`\`\``], diagnostics };
+}
+
+/** The smallest of 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 × 10^k that is at least `x` (a readable axis maximum). */
+export function niceCeil(x: number): number {
+  if (x <= 0) return 0;
+  const exp = 10 ** Math.floor(Math.log10(x));
+  for (const step of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
+    const v = Number((step * exp).toPrecision(12));
+    if (v >= x) return v;
+  }
+  return 10 * exp;
 }

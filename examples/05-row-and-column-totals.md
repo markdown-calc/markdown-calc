@@ -24,7 +24,7 @@ B6:F6 = SUM(@:@)
 xychart-beta
   title "Annual costs"
   x-axis "Cost centre" ["Staff", "Premises", "Software", "Travel"]
-  y-axis "€"
+  y-axis "€" 0 --> 200000
   bar [172500, 36500, 13700, 9100]
 ```
 

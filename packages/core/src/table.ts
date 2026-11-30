@@ -133,19 +133,19 @@ function pad(cell: string, width: number, align: Align): string {
 
 function joinRow(parts: string[], t: Table): string {
   let s = parts.map((c) => (c === '' ? ' ' : ` ${c} `)).join('|');
-  s = t.leadingPipe ? '|' + s : s.trimStart();
-  s = t.trailingPipe ? s + '|' : s.trimEnd();
+  s = t.leadingPipe ? `|${s}` : s.trimStart();
+  s = t.trailingPipe ? `${s}|` : s.trimEnd();
   return (t.indent + s).trimEnd();
 }
 
 function delimiterCell(width: number, align: Align): string {
   switch (align) {
     case 'left':
-      return ':' + '-'.repeat(width - 1);
+      return `:${'-'.repeat(width - 1)}`;
     case 'right':
-      return '-'.repeat(width - 1) + ':';
+      return `${'-'.repeat(width - 1)}:`;
     case 'center':
-      return ':' + '-'.repeat(width - 2) + ':';
+      return `:${'-'.repeat(width - 2)}:`;
     default:
       return '-'.repeat(width);
   }
@@ -172,7 +172,8 @@ export function renderTable(t: Table, changedRows: Set<number>): string[] {
     widths.push(w);
   }
   const renderCells = (cells: string[]) => {
-    const full = cells.length < t.align.length ? [...cells, ...Array<string>(t.align.length - cells.length).fill('')] : cells;
+    const full =
+      cells.length < t.align.length ? [...cells, ...Array<string>(t.align.length - cells.length).fill('')] : cells;
     return full.map((c, i) => pad(c, widths[i]!, t.align[i] ?? null));
   };
   const header = joinRow(renderCells(t.rows[0]!), t);

@@ -25,7 +25,7 @@ D7 = AVERAGE(D:D)
 xychart-beta
   title "Sales by product"
   x-axis "Product" ["Coffee", "Bun", "Tea", "Smoothie"]
-  y-axis "€"
+  y-axis "€" 0 --> 4000
   bar [3690, 630, 319, 414]
 ```
 

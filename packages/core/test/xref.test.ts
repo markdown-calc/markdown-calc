@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { processMarkdown } from '../src/index.ts';
 import { FormulaSyntaxError, parseExpression } from '../src/formula.ts';
 
-const md = (...lines: string[]) => lines.join('\n') + '\n';
+const md = (...lines: string[]) => `${lines.join('\n')}\n`;
 
 /** Body cells of the n-th table in the output. */
 function table(out: string, n: number): string[][] {
@@ -11,19 +11,40 @@ function table(out: string, n: number): string[][] {
   let cur: string[][] | null = null;
   for (const line of out.split('\n')) {
     if (line.startsWith('|')) {
-      if (!cur) tables.push((cur = []));
-      if (!/^\|[-:| ]+\|$/.test(line)) cur.push(line.split('|').slice(1, -1).map((c) => c.trim()));
+      if (!cur) {
+        cur = [];
+        tables.push(cur);
+      }
+      if (!/^\|[-:| ]+\|$/.test(line))
+        cur.push(
+          line
+            .split('|')
+            .slice(1, -1)
+            .map((c) => c.trim()),
+        );
     } else cur = null;
   }
   return tables[n]!.slice(1);
 }
 
-const RATES = md('| Person | Rate |', '|---|---:|', '| Anna | 32.00 |', '| Erik | 28.50 |', '<!-- calc name=rates -->', '');
+const RATES = md(
+  '| Person | Rate |',
+  '|---|---:|',
+  '| Anna | 32.00 |',
+  '| Erik | 28.50 |',
+  '<!-- calc name=rates -->',
+  '',
+);
 
 test('parses table-qualified references', () => {
-  const tables = (name: string) => (name === 'rates' || name === 'Monthly hours' ? (h: string) => (h === 'Rate' ? 1 : undefined) : undefined);
+  const tables = (name: string) =>
+    name === 'rates' || name === 'Monthly hours' ? (h: string) => (h === 'Rate' ? 1 : undefined) : undefined;
   const own = () => undefined;
-  assert.deepEqual(parseExpression('rates!B2', own, tables), { t: 'xref', table: 'rates', ref: { t: 'cell', col: 1, row: 1 } });
+  assert.deepEqual(parseExpression('rates!B2', own, tables), {
+    t: 'xref',
+    table: 'rates',
+    ref: { t: 'cell', col: 1, row: 1 },
+  });
   assert.deepEqual(parseExpression('rates![Rate]', own, tables), {
     t: 'xref',
     table: 'rates',
@@ -37,20 +58,33 @@ test('parses table-qualified references', () => {
 });
 
 test('reads single cells of another table', () => {
-  const out = processMarkdown(RATES + md('| x | y |', '|---|---|', '| 2 | |', '<!-- calc: B2 = A2 * rates!B3 -->')).output;
+  const out = processMarkdown(
+    RATES + md('| x | y |', '|---|---|', '| 2 | |', '<!-- calc: B2 = A2 * rates!B3 -->'),
+  ).output;
   assert.deepEqual(table(out, 1)[0], ['2', '57.00']);
 });
 
 test('a bare column of another table is its data rows', () => {
   const src =
-    md('| n | v |', '|---|---|', '| a | 1 |', '| b | 2 |', '| sum | |', '<!-- calc name=t', 'B4 = SUM(B:B)', '-->', '') +
-    md('| x |', '|---|', '| |', '<!-- calc: A2 = SUM(t!B) + COUNT(t![v]) -->');
+    md(
+      '| n | v |',
+      '|---|---|',
+      '| a | 1 |',
+      '| b | 2 |',
+      '| sum | |',
+      '<!-- calc name=t',
+      'B4 = SUM(B:B)',
+      '-->',
+      '',
+    ) + md('| x |', '|---|', '| |', '<!-- calc: A2 = SUM(t!B) + COUNT(t![v]) -->');
   // t!B covers rows 2-3 only (row 4 is a summary row): 1 + 2 + 2 values
   assert.deepEqual(table(processMarkdown(src).output, 1)[0], ['5']);
 });
 
 test('tables can refer to tables further down', () => {
-  const src = md('| x |', '|---|', '| |', '<!-- calc: A2 = later!A2 * 2 -->', '') + md('| a |', '|---|', '| 21 |', '<!-- calc name=later -->');
+  const src =
+    md('| x |', '|---|', '| |', '<!-- calc: A2 = later!A2 * 2 -->', '') +
+    md('| a |', '|---|', '| 21 |', '<!-- calc name=later -->');
   assert.deepEqual(table(processMarkdown(src).output, 0)[0], ['42']);
 });
 
@@ -84,7 +118,15 @@ test('unknown and duplicate table names are reported', () => {
 test('payroll: SUMIF over another table and XLOOKUP', () => {
   const src =
     RATES +
-    md('| Date | Person | Hours |', '|---|---|---:|', '| 2026-11-02 | Anna | 7:30 |', '| 2026-11-02 | Erik | 8:00 |', '| 2026-11-03 | Anna | 6:45 |', '<!-- calc name=hours -->', '') +
+    md(
+      '| Date | Person | Hours |',
+      '|---|---|---:|',
+      '| 2026-11-02 | Anna | 7:30 |',
+      '| 2026-11-02 | Erik | 8:00 |',
+      '| 2026-11-03 | Anna | 6:45 |',
+      '<!-- calc name=hours -->',
+      '',
+    ) +
     md(
       '| Person | Hours | Rate | Pay |',
       '|---|---:|---:|---:|',
@@ -108,7 +150,15 @@ test('payroll: SUMIF over another table and XLOOKUP', () => {
   ]);
 });
 
-const LOOKUP = md('| Code | Name | Price |', '|---|---|---:|', '| A1 | Apple | 1.20 |', '| B2 | Banana | 0.80 |', '| C3 | Cherry | 4.50 |', '<!-- calc name=items -->', '');
+const LOOKUP = md(
+  '| Code | Name | Price |',
+  '|---|---|---:|',
+  '| A1 | Apple | 1.20 |',
+  '| B2 | Banana | 0.80 |',
+  '| C3 | Cherry | 4.50 |',
+  '<!-- calc name=items -->',
+  '',
+);
 
 function lookup(formula: string): string {
   const out = processMarkdown(LOOKUP + md('| r |', '|---|', '| |', `<!-- calc: A2 = ${formula} -->`)).output;
@@ -148,11 +198,19 @@ test('INDEX and MATCH', () => {
 });
 
 test('lookups work inside one table too', () => {
-  const src = md('| k | v | find | got |', '|---|---|---|---|', '| a | 1 | b | |', '| b | 2 | | |', '<!-- calc: D2 = XLOOKUP(C2, A2:A3, B2:B3) -->');
+  const src = md(
+    '| k | v | find | got |',
+    '|---|---|---|---|',
+    '| a | 1 | b | |',
+    '| b | 2 | | |',
+    '<!-- calc: D2 = XLOOKUP(C2, A2:A3, B2:B3) -->',
+  );
   assert.deepEqual(table(processMarkdown(src).output, 0)[0], ['a', '1', 'b', '2']);
 });
 
 test('a document-wide decimal comma applies to tables without decimals', () => {
-  const src = md('| P | Rate |', '|---|---:|', '| A | 32,50 |', '<!-- calc name=r -->', '') + md('| P | Pay |', '|---|---|', '| A | |', '<!-- calc: B = XLOOKUP(A, r!A, r!B) * 2 -->');
+  const src =
+    md('| P | Rate |', '|---|---:|', '| A | 32,50 |', '<!-- calc name=r -->', '') +
+    md('| P | Pay |', '|---|---|', '| A | |', '<!-- calc: B = XLOOKUP(A, r!A, r!B) * 2 -->');
   assert.deepEqual(table(processMarkdown(src).output, 1)[0], ['A', '65,00']);
 });

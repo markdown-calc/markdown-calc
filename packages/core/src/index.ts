@@ -5,7 +5,11 @@ import {
   prepareTable,
   tableDecimal,
   tableLocale,
-  type PreparedTable, type CalcBlock, type CalcOptions, type Diagnostic } from './calc.ts';
+  type PreparedTable,
+  type CalcBlock,
+  type CalcOptions,
+  type Diagnostic,
+} from './calc.ts';
 import { findChartDirectives, renderChart, type ChartTable } from './chart.ts';
 import { findTables, renderTable } from './table.ts';
 import { detectDecimal } from './number.ts';
@@ -15,6 +19,9 @@ export type { Diagnostic } from './calc.ts';
 export type { DecimalSep } from './number.ts';
 export { parseNumber, formatNumber } from './number.ts';
 export { splitRow } from './table.ts';
+export { minimalEdit, type TextEdit } from './edit.ts';
+export { CATEGORY_TITLES, FUNCTION_DOCS, FUNCTION_NAMES, type FunctionDoc } from './functions.ts';
+export { cellSpans, gridFor, type ColumnLetters, type Grid, type RowLabel } from './grid.ts';
 export { displayWidth } from './text.ts';
 export { colName } from './formula.ts';
 
@@ -165,10 +172,8 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
     for (let i = table.start; i < table.end; i++) skip[i] = true;
     const block = findCalcBlock(lines, table.end, inFence);
     if (block) for (let i = block.start; i < block.end; i++) skip[i] = true;
-    const hasFormulaCells = table.rows
-      .slice(1)
-      .some((r) => r.some((c) => /^(\*\*|__|\*|_)?=[^=]/.test(c.trim())));
-    let name = block?.attrs['name'];
+    const hasFormulaCells = table.rows.slice(1).some((r) => r.some((c) => /^(\*\*|__|\*|_)?=[^=]/.test(c.trim())));
+    let name = block?.attrs.name;
     if (name !== undefined && block) {
       if (doc.headers.has(name)) {
         diagnostics.push({ line: block.start + 1, severity: 'error', message: `Duplicate table name '${name}'` });
@@ -195,7 +200,7 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
       columns: table.align.length,
       hasCalc: !!block,
       summaryRows: [],
-      ...(block?.attrs['name'] ? { name: block.attrs['name'] } : {}),
+      ...(block?.attrs.name ? { name: block.attrs.name } : {}),
     };
     tableInfos.push(info);
     if (!prepared || (!block && !hasFormulaCells)) {
@@ -218,12 +223,18 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
     for (const f of res.cellFormulas) {
       // Body row r is on line start + 1 + r (the delimiter row sits between header and body).
       if (f.row + 1 < table.end - table.start) {
-        formulaCells.push({ line: table.start + 1 + f.row, col: f.col, ref: f.ref, formula: f.formula, formulaLine: f.formulaLine });
+        formulaCells.push({
+          line: table.start + 1 + f.row,
+          col: f.col,
+          ref: f.ref,
+          formula: f.formula,
+          formulaLine: f.formulaLine,
+        });
       }
     }
     chartTables.push({
       start: table.start,
-      name: block?.attrs['name'],
+      name: block?.attrs.name,
       data: { rows: res.rows, summaryRows: res.summaryRows, dec: res.dec, temporal: res.temporal },
     });
 
@@ -239,7 +250,7 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
         edits.push({
           start: table.start,
           end: table.end,
-          lines: [...newTable, table.indent + '<!-- calc', ...res.hoisted, '-->'],
+          lines: [...newTable, `${table.indent}<!-- calc`, ...res.hoisted, '-->'],
         });
       }
     } else if (res.changedRows.size) {
@@ -249,7 +260,7 @@ export function processMarkdown(src: string, opts: Options = {}): Result {
 
   for (const d of findChartDirectives(lines, skip)) {
     regions.push({ kind: 'chart', line: d.line });
-    const named = d.attrs['table'];
+    const named = d.attrs.table;
     const target = named
       ? chartTables.find((t) => t.name === named)
       : [...chartTables].reverse().find((t) => t.start < d.line);

@@ -100,3 +100,24 @@ test('chart binds to a named table', () => {
   assert.match(out, /"a" : 1/);
   assert.doesNotMatch(out, /"b"/);
 });
+
+test('deprecated aliases warn, namespaced names parse', () => {
+  const src = md(`
+| a | b | c |
+|---|---|---|
+| 1 | | |
+| 3 | | |
+<!-- calc
+B2 = AVG(A2:A3)
+C2 = COM.MICROSOFT.XLOOKUP(3, A2:A3, A2:A3)
+-->
+`);
+  const res = processMarkdown(src);
+  assert.match(res.output, /\| 1 \| 2 \| 3 \|/);
+  assert.deepEqual(
+    res.diagnostics.map((d) => [d.severity, d.message.split(':')[0]]),
+    [['warning', 'AVG() is deprecated; use AVERAGE()']],
+  );
+  const unknown = processMarkdown('| a |\n|---|\n| |\n<!-- calc: A2 = MDCALC.NOPE(1) -->\n');
+  assert.match(unknown.diagnostics[0]!.message, /Unknown function MDCALC\.NOPE\(\)/);
+});

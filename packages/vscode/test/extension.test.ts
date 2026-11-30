@@ -129,7 +129,7 @@ function createFakeVscode(settings: Record<string, unknown> = {}) {
         return this;
       }
       appendCodeblock(s: string) {
-        this.value += '```\n' + s + '\n```';
+        this.value += `\`\`\`\n${s}\n\`\`\``;
         return this;
       }
     },
@@ -326,7 +326,7 @@ test('hover shows the formula of a computed cell', () => {
 
 test('code lenses mark calc blocks and their state', async () => {
   const state = loadExtension();
-  const doc = new FakeDocument(REPORT + '\n<!-- chart -->\n');
+  const doc = new FakeDocument(`${REPORT}\n<!-- chart -->\n`);
   let lenses = state.lens!.provideCodeLenses(doc);
   assert.deepEqual(
     lenses.map((l) => l.range.start.line),
@@ -357,7 +357,7 @@ test('decimal setting is used when a table does not reveal it', async () => {
 });
 
 test('draws the formula grid on tables with a calc block', () => {
-  const doc = new FakeDocument('\n' + REPORT + '\n| x | y |\n|---|---|\n| 1 | 2 |\n');
+  const doc = new FakeDocument(`\n${REPORT}\n| x | y |\n|---|---|\n| 1 | 2 |\n`);
   const state = loadExtension({}, [doc]);
   const editor = state.visibleEditors[0] as ReturnType<typeof fakeEditor>;
   const all = [...editor.decorations.values()].flat();
@@ -386,7 +386,7 @@ test('draws the formula grid on tables with a calc block', () => {
 });
 
 test('grid can be turned off and toggled', async () => {
-  const doc = new FakeDocument('\n' + REPORT);
+  const doc = new FakeDocument(`\n${REPORT}`);
   const off = loadExtension({ grid: false }, [doc]);
   const editor = off.visibleEditors[0] as ReturnType<typeof fakeEditor>;
   assert.equal([...editor.decorations.values()].flat().length, 0);
@@ -395,7 +395,7 @@ test('grid can be turned off and toggled', async () => {
 });
 
 test('grid letters fall back to the delimiter row', () => {
-  const doc = new FakeDocument('# Title\n' + REPORT);
+  const doc = new FakeDocument(`# Title\n${REPORT}`);
   const state = loadExtension({}, [doc]);
   const editor = state.visibleEditors[0] as ReturnType<typeof fakeEditor>;
   const hiddenType = state.decorationTypes.find((t) => t.options.color === 'transparent')!;

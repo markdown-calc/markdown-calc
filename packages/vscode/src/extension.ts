@@ -96,7 +96,9 @@ export function activate(context: vscode.ExtensionContext): void {
         for (const d of grid.columns.delimiter ?? []) {
           delimiterLetters.push({
             range: new vscode.Range(d.line, d.character, d.line, d.character + d.letter.length),
-            renderOptions: { before: { contentText: d.letter, color: gridColor, margin: `0 -${d.letter.length}ch 0 0` } },
+            renderOptions: {
+              before: { contentText: d.letter, color: gridColor, margin: `0 -${d.letter.length}ch 0 0` },
+            },
           });
         }
       }
@@ -161,7 +163,9 @@ export function activate(context: vscode.ExtensionContext): void {
     if (edit) await editor.edit((b) => b.replace(edit.range, edit.newText));
     const errors = result.diagnostics.filter((d) => d.severity === 'error').length;
     if (errors) {
-      void vscode.window.showWarningMessage(`mdcalc: ${errors} formula error${errors > 1 ? 's' : ''}. See the Problems panel.`);
+      void vscode.window.showWarningMessage(
+        `mdcalc: ${errors} formula error${errors > 1 ? 's' : ''}. See the Problems panel.`,
+      );
     } else if (!edit) {
       vscode.window.setStatusBarMessage('mdcalc: tables are up to date', 3000);
     }

@@ -1,6 +1,9 @@
 # mdcalc specification
 
-Version 0.1 (draft)
+* Version: 0.2
+* Status: **Draft**. The format may still change; feedback is welcome in GitHub Discussions
+  (*Spec feedback*). Changes are listed in the [changelog](CHANGELOG.md), and the reasons for the
+  main decisions in the [decision records](decisions/README.md).
 
 mdcalc adds spreadsheet formulas and charts to [GitHub Flavored Markdown](https://github.github.com/gfm/)
 pipe tables without changing Markdown syntax:
@@ -19,7 +22,28 @@ Processing is **idempotent**: running a processor on its own output changes noth
 
 Every example in this document is a test case. The input comes before the `.` line and the
 expected output after it. The examples are run by `test/spec.test.ts`; other implementations
-are encouraged to use them as a conformance suite.
+are encouraged to use them as a conformance suite (`npm run spec:json` exports them as JSON).
+
+## Conventions
+
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are to be interpreted as described in
+[BCP 14](https://www.rfc-editor.org/info/bcp14) (RFC 2119, RFC 8174) when, and only when, they
+appear in all capitals. The examples are normative: a conforming processor MUST produce the
+expected output of every example in the levels it implements. A processor MUST NOT change a
+document except as described here, and processing MUST be idempotent.
+
+## Conformance levels
+
+A processor may implement the format in levels. Each level includes the ones before it.
+
+| Level | Sections | Content |
+|---|---|---|
+| **Core** | 1–5, 7, 9 | Tables, calc blocks, expressions, the functions of section 3.2 except lookups, writing results, numbers, formula cells |
+| **Dates** | 6 | Dates, times, durations, locales, date functions |
+| **References** | 2.3, lookup functions of 3.2 | Named tables, `table!B2`, `XLOOKUP`, `VLOOKUP`, `INDEX`, `MATCH` |
+| **Charts** | 8 | Chart directives and Mermaid output |
+
+A processor states which levels it implements, for example "mdcalc 0.2 Core + Dates".
 
 ## 1. Tables and cell addresses
 
@@ -41,7 +65,7 @@ spreadsheet:
 The calc block is an HTML comment that starts with `calc`. It must follow the table directly
 or after a single blank line.
 
-```
+```text
 <!-- calc
 statement
 statement
@@ -50,7 +74,7 @@ statement
 
 or on one line, with statements separated by `;`:
 
-```
+```text
 <!-- calc: statement; statement -->
 ```
 
@@ -129,7 +153,7 @@ B = A / 4
 
 A statement assigns a formula to a target:
 
-```
+```text
 target = expression [:: format]
 ```
 
@@ -305,7 +329,7 @@ A formula can read cells of any other table in the same document. The other tabl
 the `name` attribute of its calc block; a table that only holds data gets a calc block with
 nothing but the name:
 
-```
+```text
 <!-- calc name=rates -->
 ```
 
@@ -428,39 +452,41 @@ A referenced cell is read as:
 
 Function names are case-insensitive.
 
+<!-- generated: functions-general -->
 | Function | Result |
 |---|---|
 | `SUM(...)` | Sum. |
-| `AVERAGE(...)`, `AVG`, `MEAN` | Arithmetic mean; `#DIV/0!` without numbers. |
+| `AVERAGE(...)` | Arithmetic mean; `#DIV/0!` without numbers. (`AVG` and `MEAN` are deprecated aliases and give a warning.) |
 | `MIN(...)`, `MAX(...)` | Minimum, maximum (0 without numbers). |
 | `MEDIAN(...)` | Median. |
 | `COUNT(...)` | Number of numeric values. |
-| `PRODUCT(...)` | Product. |
-| `ROUND(x, n)` | `x` rounded half away from zero to `n` decimals (default 0); shown with exactly `n` decimals. |
-| `ABS(x)` | Absolute value. |
-| `IF(cond, a, b)` | `a` if `cond` is non-zero / non-empty, else `b` (0 if omitted). |
-| `IFERROR(x, alt)` | `x`, or `alt` if `x` is an error. |
-| `AND(...)`, `OR(...)`, `NOT(x)` | Logic, result 1 or 0. |
 | `COUNTA(...)`, `COUNTBLANK(...)` | Number of non-empty / empty cells. |
+| `PRODUCT(...)` | Product. |
+| `SUMPRODUCT(r1, r2, ...)` | Sum of products of equally sized ranges (non-numbers count as 0). |
 | `STDEV(...)`, `VAR(...)` | Sample standard deviation and variance. |
 | `STDEVP(...)`, `VARP(...)` | Population standard deviation and variance. |
-| `SUMPRODUCT(r1, r2, ...)` | Sum of products of equally sized ranges (non-numbers count as 0). |
-| `ROUNDUP(x, n)`, `ROUNDDOWN(x, n)` | Rounding away from / towards zero; shown with `n` decimals. |
-| `TRUNC(x, n)`, `INT(x)` | Truncation; `INT` rounds down to an integer. |
-| `CEILING(x, s)`, `FLOOR(x, s)` | Rounding up / down to a multiple of `s` (default 1). |
-| `MOD(a, b)` | Remainder with the sign of `b`. |
-| `POWER(a, b)`, `SQRT(x)`, `SIGN(x)` | Power, square root, sign. |
 | `SUMIF(range, criterion, [sum_range])` | Sum of `sum_range` (or `range`) where `range` matches. |
 | `COUNTIF(range, criterion)` | Number of matching cells. |
 | `AVERAGEIF(range, criterion, [avg_range])` | Average of matching values. |
 | `SUMIFS(sum_range, range1, crit1, ...)` | Sum where every range matches its criterion. |
 | `COUNTIFS(range1, crit1, ...)` | Count where every range matches. |
 | `AVERAGEIFS(avg_range, range1, crit1, ...)` | Average where every range matches. |
-| `TEXT(value, pattern)` | The value formatted with a number or date pattern, as text. |
+| `ROUND(x, n)` | `x` rounded half away from zero to `n` decimals (default 0); shown with exactly `n` decimals. |
+| `ROUNDUP(x, n)`, `ROUNDDOWN(x, n)` | Rounding away from / towards zero; shown with `n` decimals. |
+| `TRUNC(x, n)`, `INT(x)` | Truncation; `INT` rounds down to an integer. |
+| `CEILING(x, s)`, `FLOOR(x, s)` | Rounding up / down to a multiple of `s` (default 1), as in Excel for negative numbers. |
+| `MOD(a, b)` | Remainder with the sign of `b`. |
+| `POWER(a, b)`, `SQRT(x)`, `SIGN(x)` | Power, square root, sign. |
+| `ABS(x)` | Absolute value. |
+| `IF(cond, a, b)` | `a` if `cond` is non-zero / non-empty, else `b` (0 if omitted). |
+| `IFERROR(x, alt)` | `x`, or `alt` if `x` is an error. |
+| `AND(...)`, `OR(...)`, `NOT(x)` | Logic, result 1 or 0. |
 | `XLOOKUP(value, keys, results, [if_not_found], [mode])` | The entry of `results` at the position where `keys` matches `value`; `if_not_found` (default `#N/A`) when there is none. `mode`: 0 exact (default), 2 exact with wildcards `*` and `?`, -1 exact or next smaller, 1 exact or next larger (data need not be sorted). |
 | `VLOOKUP(value, range, column, [approximate])` | Searches the first column of `range` and returns the cell of the given column (1 = first). `approximate` defaults to TRUE as in Excel: the first column must be sorted ascending and the last key ≤ `value` is used; give FALSE for an exact match. |
 | `INDEX(range, row, [column])` | The cell at a position (1-based) of a range; a single row or column can be indexed with one number. |
 | `MATCH(value, range, [type])` | Position (1-based) of `value`: type 0 exact (wildcards allowed), 1 (default) last value ≤ `value` in ascending data, -1 last value ≥ `value` in descending data. |
+| `TEXT(value, pattern)` | The value formatted with a number or date pattern (section 5.3, 6.5), as text. |
+<!-- /generated -->
 
 Lookups compare numbers (and dates) by value and text case-insensitively; a number never
 matches text. The keys and results of `XLOOKUP` must have the same number of cells.
@@ -909,6 +935,7 @@ A date pattern on a plain number, or a number format on a date, is an error (`#V
 
 ### 6.6 Functions
 
+<!-- generated: functions-dates -->
 | Function | Result |
 |---|---|
 | `DATE(y, m, d)` | Date; months and days overflow like Excel (`DATE(2026, 13, 1)` is 1 Jan 2027). |
@@ -924,7 +951,9 @@ A date pattern on a plain number, or a number format on a date, is an error (`#V
 | `DATEDIF(start, end, unit)` | Whole `"Y"` years, `"M"` months or `"D"` days; `"YM"`, `"MD"`, `"YD"` ignore the larger units. |
 | `NETWORKDAYS(start, end, [holidays])` | Working days (Mon–Fri) from start to end inclusive, minus holidays (a range of dates). |
 | `WORKDAY(start, n, [holidays])` | The date `n` working days after start. |
-| `TEXT(value, pattern)` | The value formatted with a date or number pattern, as text. |
+<!-- /generated -->
+
+`TEXT(value, pattern)` (section 3.2) formats a date or time as text inside a formula.
 
 `WEEKDAY` deliberately does not depend on the locale: the same formula gives the same number in
 every document.
@@ -1077,7 +1106,7 @@ B4 = SUM(B2:B3)
 A chart directive is a one-line HTML comment starting with `chart`. It plots the nearest table
 above it, or the table whose calc block has `name=…` when `table=…` is given.
 
-```
+```text
 <!-- chart type=bar x=Month y=Sales title="Sales" -->
 ```
 
@@ -1089,7 +1118,7 @@ above it, or the table whose calc block has `name=…` when `table=…` is given
 | `bar`, `line` | Value columns drawn as bars / lines; can be combined. |
 | `title` | Chart title. |
 | `xlabel`, `ylabel` | Axis titles. Defaults: the `x` header; the header of a single series. |
-| `ymin`, `ymax` | Y axis range (both needed). |
+| `ymin`, `ymax` | Y axis range (both needed). Bar charts default to an axis from 0 (or below, for negative values) to a rounded maximum (a multiple of 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 × 10ⁿ), so that bars are not cut off. |
 | `horizontal` | `true` for horizontal bars. |
 | `rows` | `all` to include summary rows, or a row range such as `2:5`. Default: data rows. |
 | `showdata` | `true` to show values in a pie chart. |
@@ -1120,6 +1149,7 @@ block on every run. A blank line between the directive and an existing block is 
 xychart-beta
   title "Q1"
   x-axis "Month" ["Jan", "Feb", "Mar"]
+  y-axis 0 --> 200
   bar [120, 150, 170]
   line [80, 90, 100]
 ```
@@ -1208,9 +1238,10 @@ more spaces. Tables inside block quotes and list items are not supported in this
 
 Function names, arguments and their defaults follow OpenFormula (OpenDocument 1.3 part 4), the
 formula language of LibreOffice Calc, and Excel. All functions except `XLOOKUP` (which
-LibreOffice stores as `COM.MICROSOFT.XLOOKUP`) and the aliases `AVG` and `MEAN` are defined in
-OpenFormula. Operator precedence and date serial numbers are the same as there. The reference
-implementation runs a compatibility test that evaluates about 140 formulas in both mdcalc and
+LibreOffice stores as `COM.MICROSOFT.XLOOKUP`; mdcalc accepts that spelling too) and the deprecated
+aliases `AVG` and `MEAN` are defined in OpenFormula. Functions that exist only in mdcalc will use the
+namespace `MDCALC.NAME`. Operator precedence and date serial numbers are the same as there. The reference
+implementation runs a compatibility test that evaluates about 120 formulas in both mdcalc and
 LibreOffice (`npm run test:compat`, `packages/core/test/compat/cases.txt`); they agree.
 
 Deliberate differences:
@@ -1226,7 +1257,6 @@ Deliberate differences:
 * Column formulas, `[Header]` names, `B@` and `@2` references, `::` formats and the errors
   `#CYCLE!` and `#ERROR!` are mdcalc's own; OpenFormula has no equivalents.
 
-
 * Mermaid `xychart-beta` does not draw a legend, so series are told apart by type
   (bar/line) and order.
 * Tools that rewrite HTML comments (for example Typora moving a comment into the table) can
@@ -1234,3 +1264,87 @@ Deliberate differences:
   the common editors.
 * Planned: reading Advanced Tables / Org-mode `TBLFM` formulas, reading month names in cells
   (`30 Nov 2026`), creating rows from data (like Excel's `UNIQUE`).
+
+## Appendix A. Grammar (informative)
+
+The grammar uses EBNF (ISO/IEC 14977 style): `{ x }` repeats, `[ x ]` is optional, `|` separates
+alternatives. Keywords and function names are case-insensitive. Whitespace may appear between
+tokens.
+
+### A.1 Directives
+
+```ebnf
+calc-block    = "<!--" , ws , "calc" ,
+                ( ":" , statements | [ attributes ] , newline , statements ) ,
+                "-->" ;
+chart         = "<!--" , ws , "chart" , attributes , "-->" ;     (* on one line *)
+attributes    = { ws , attribute } ;
+attribute     = attr-name , "=" , ( bare-value | '"' , text , '"' | "'" , text , "'"
+                | "[" , text , "]" ) ;
+statements    = statement , { ( newline | ";" ) , statement } ;
+                (* ";" separates statements only outside parentheses, brackets and strings;
+                   lines starting with "#" or "//" are comments *)
+```
+
+### A.2 Statements and expressions
+
+```ebnf
+statement     = target , "=" , expression , [ "::" , format ] ;
+target        = cell-ref | cell-ref , ":" , cell-ref | column | column , ":" , column ;
+
+expression    = concatenation , { comparison , concatenation } ;
+comparison    = "=" | "==" | "<>" | "!=" | "<" | ">" | "<=" | ">=" ;
+concatenation = additive , { "&" , additive } ;
+additive      = term , { ( "+" | "-" ) , term } ;
+term          = power , { ( "*" | "/" ) , power } ;
+power         = unary , { "^" , unary } ;                      (* left-associative *)
+unary         = ( "+" | "-" ) , unary | postfix ;
+postfix       = primary , { "%" } ;
+primary       = number | string | logical | call | reference | "(" , expression , ")" ;
+
+call          = function-name , "(" , [ expression , { ( "," | ";" ) , expression } ] , ")" ;
+function-name = identifier , { "." , identifier } ;            (* MDCALC.NAME, COM.MICROSOFT.NAME *)
+logical       = ( "TRUE" | "FALSE" ) , [ "(" , ")" ] ;
+number        = digits , [ "." , digits ] , [ ( "e" | "E" ) , [ "+" | "-" ] , digits ] ;
+string        = '"' , { character - '"' | '""' } , '"' ;
+```
+
+### A.3 References
+
+```ebnf
+reference     = [ table-prefix ] , ( range | single ) ;
+table-prefix  = ( table-name | "'" , { character - "'" | "''" } , "'" ) , "!" ;
+table-name    = letter , { letter | digit | "_" | "-" } ;
+
+single        = cell-ref | column | this-row | this-column-cell ;
+range         = cell-ref , ":" , cell-ref                       (* B2:C5 *)
+              | column , ":" , column                           (* B:B, data rows *)
+              | this-row , ":" , this-row                       (* B@:E@ *)
+              | this-column-cell , ":" , this-column-cell       (* @2:@5 *)
+              | "@" , ":" , "@" ;                               (* data rows of this column *)
+
+cell-ref      = [ "$" ] , column-letters , [ "$" ] , row-number ;
+column        = [ "$" ] , column-letters | "[" , header-name , "]" ;
+this-row      = column-letters , "@" | "[@" , header-name , "]" ;
+this-column-cell = "@" , row-number ;
+column-letters = letter , [ letter , [ letter ] ] ;              (* A … ZZZ *)
+row-number    = digit - "0" , { digit } ;                       (* 1 is the header row *)
+```
+
+References with a table prefix cannot use `@`, and a bare column of another table means its data
+rows (section 2.3).
+
+## Appendix B. Registries
+
+Names that are reserved or defined by this specification. New entries are added through the
+specification process.
+
+| Registry | Entries | Defined in |
+|---|---|---|
+| Directives | `calc`, `chart`; reserved for future use: `table`, `import`, `format` | 2, 8 |
+| Calc block attributes | `decimal`, `thousands`, `locale`, `today`, `name` | 2 |
+| Front matter keys (`mdcalc:`) | `decimal`, `thousands`, `locale`, `today` | 2.0 |
+| Chart attributes | `type`, `x`, `y`, `bar`, `line`, `title`, `xlabel`, `ylabel`, `ymin`, `ymax`, `horizontal`, `rows`, `showdata`, `table` | 8 |
+| Error codes | `#DIV/0!`, `#VALUE!`, `#REF!`, `#NAME?`, `#NUM!`, `#N/A` (as in spreadsheets); `#CYCLE!`, `#ERROR!` (mdcalc) | 3.3 |
+| Function namespaces | none (OpenFormula and Excel names), `COM.MICROSOFT.` (accepted alias), `MDCALC.` (mdcalc's own functions) | 3.2, 10.1 |
+| Date and time pattern tokens | `d dd ddd dddd m mm mmm mmmm yy yyyy h hh [h] ss AM/PM am/pm` | 6.5 |

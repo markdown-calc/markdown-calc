@@ -11,7 +11,7 @@ for (const file of files) {
   test(`examples/${file} is up to date`, () => {
     const src = readFileSync(new URL(file, dir), 'utf8');
     const res = processMarkdown(src);
-    assert.equal(res.output, src, 'run: node packages/core/src/cli.ts --write examples/' + file);
+    assert.equal(res.output, src, `run: node packages/core/src/cli.ts --write examples/${file}`);
     const errors = res.diagnostics.filter((d) => d.severity === 'error');
     if (file === '08-errors.md') assert.ok(errors.length > 0, 'the error example should show errors');
     else assert.deepEqual(errors, []);

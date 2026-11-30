@@ -27,8 +27,11 @@ for (let i = 0; i < lines.length; i++) {
   while (lines[end] !== FENCE) end++;
   const body = lines.slice(start, end);
   const sep = body.indexOf('.');
-  const input = body.slice(0, sep).join('\n').replace(/→/g, '\t') + '\n';
-  const expected = body.slice(sep + 1).join('\n').replace(/→/g, '\t') + '\n';
+  const input = `${body.slice(0, sep).join('\n').replace(/→/g, '\t')}\n`;
+  const expected = `${body
+    .slice(sep + 1)
+    .join('\n')
+    .replace(/→/g, '\t')}\n`;
   n++;
   const num = n;
   const startLine = start;

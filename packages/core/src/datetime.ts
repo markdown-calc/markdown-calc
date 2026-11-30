@@ -69,7 +69,9 @@ export function civilFromDays(z: number): { y: number; m: number; d: number } {
 }
 
 export function daysInMonth(y: number, m: number): number {
-  return [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]!;
+  return [31, (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][
+    m - 1
+  ]!;
 }
 
 /** ISO weekday: Monday = 1 … Sunday = 7. */
@@ -429,7 +431,9 @@ function tokenize(pattern: string): Token[] {
   const raw: (Token | { t: 'mm?'; n: number; elapsed: boolean })[] = [];
   for (let i = 0; i < pattern.length; ) {
     const rest = pattern.slice(i);
-    let m: RegExpExecArray | null;
+    const elapsed = /^\[(h+|m+|s+)\]/i.exec(rest);
+    const ampm = /^(AM\/PM|am\/pm|A\/P|a\/p)/.exec(rest);
+    const field = /^(y+|d+|h+|m+|s+)/i.exec(rest);
     if (rest[0] === '"') {
       const j = pattern.indexOf('"', i + 1);
       const end = j < 0 ? pattern.length : j;
@@ -438,15 +442,23 @@ function tokenize(pattern: string): Token[] {
     } else if (rest[0] === '\\' && rest.length > 1) {
       raw.push({ t: 'lit', v: rest[1]! });
       i += 2;
-    } else if ((m = /^\[(h+|m+|s+)\]/i.exec(rest))) {
+    } else if (elapsed) {
+      const m = elapsed;
       const c = m[1]![0]!.toLowerCase();
       const n = m[1]!.length;
-      raw.push(c === 'h' ? { t: 'h', n, elapsed: true } : c === 'm' ? { t: 'mm?', n, elapsed: true } : { t: 's', n, elapsed: true });
+      raw.push(
+        c === 'h'
+          ? { t: 'h', n, elapsed: true }
+          : c === 'm'
+            ? { t: 'mm?', n, elapsed: true }
+            : { t: 's', n, elapsed: true },
+      );
       i += m[0].length;
-    } else if ((m = /^(AM\/PM|am\/pm|A\/P|a\/p)/.exec(rest))) {
-      raw.push({ t: 'ampm', upper: m[1]![0] === 'A' });
-      i += m[0].length;
-    } else if ((m = /^(y+|d+|h+|m+|s+)/i.exec(rest))) {
+    } else if (ampm) {
+      raw.push({ t: 'ampm', upper: ampm[1]![0] === 'A' });
+      i += ampm[0].length;
+    } else if (field) {
+      const m = field;
       const c = m[1]![0]!.toLowerCase();
       const n = m[1]!.length;
       if (c === 'y') raw.push({ t: 'y', n });
@@ -493,7 +505,8 @@ function intlName(tag: string | undefined, days: number, opts: Intl.DateTimeForm
     const part = new Intl.DateTimeFormat(locale, { day: 'numeric', ...opts, timeZone: 'UTC' })
       .formatToParts(date)
       .find((p) => p.type === 'month')?.value;
-    name = part && /\p{L}/u.test(part) ? part : new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' }).format(date);
+    name =
+      part && /\p{L}/u.test(part) ? part : new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' }).format(date);
   } else {
     name = new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' }).format(date);
   }
@@ -532,11 +545,19 @@ export function formatTemporal(value: number, pattern: string, loc: LocaleInfo):
         break;
       case 'M':
         out +=
-          t.n === 1 ? String(m) : t.n === 2 ? two(m) : intlName(loc.tag, days, { month: t.n === 3 ? 'short' : 'long' }, hasDayNumber);
+          t.n === 1
+            ? String(m)
+            : t.n === 2
+              ? two(m)
+              : intlName(loc.tag, days, { month: t.n === 3 ? 'short' : 'long' }, hasDayNumber);
         break;
       case 'd':
         out +=
-          t.n === 1 ? String(d) : t.n === 2 ? two(d) : intlName(loc.tag, days, { weekday: t.n === 3 ? 'short' : 'long' }, false);
+          t.n === 1
+            ? String(d)
+            : t.n === 2
+              ? two(d)
+              : intlName(loc.tag, days, { weekday: t.n === 3 ? 'short' : 'long' }, false);
         break;
       case 'h': {
         let h = t.elapsed ? Math.floor(totalSeconds / 3600) : hour;

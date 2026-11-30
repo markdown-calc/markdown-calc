@@ -23,9 +23,10 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --test test/",
+    "test": "node --test \"test/*.test.ts\"",
     "mdcalc": "node src/cli.ts",
-    "test:compat": "node --test test/compat/libreoffice.compat.ts"
+    "test:compat": "node --test test/compat/libreoffice.compat.ts",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/cli.ts' --test-coverage-lines=90 \"test/*.test.ts\""
   },
   "keywords": [
     "markdown",

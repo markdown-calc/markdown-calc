@@ -165,7 +165,10 @@ test('tells date patterns from number patterns', () => {
 test('today option', () => {
   assert.equal(parseToday('2026-11-30'), D(2026, 11, 30));
   assert.equal(parseToday('2026-11-30T08:00'), D(2026, 11, 30) + 8 / 24);
-  assert.equal(parseToday('now', () => new Date(2026, 10, 30, 12, 0, 0)), D(2026, 11, 30) + 0.5);
+  assert.equal(
+    parseToday('now', () => new Date(2026, 10, 30, 12, 0, 0)),
+    D(2026, 11, 30) + 0.5,
+  );
   assert.equal(parseToday('tomorrow'), null);
 });
 
@@ -177,7 +180,12 @@ function cells(src: string, opts = {}): string[][] {
     .output.split('\n')
     .filter((l) => l.startsWith('|') && !/^\|[-:| ]+\|$/.test(l))
     .slice(1)
-    .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+    .map((l) =>
+      l
+        .split('|')
+        .slice(1, -1)
+        .map((c) => c.trim()),
+    );
 }
 
 test('date arithmetic keeps the input style', () => {
@@ -260,7 +268,20 @@ test('date functions', () => {
       '',
     ].join('\n'),
   );
-  assert.deepEqual(out[0], ['2026-11-30', '2026', '11', '30', '2', '1', '49', 'Mon 30 Nov', '24', '26', '5', '2026-12-31']);
+  assert.deepEqual(out[0], [
+    '2026-11-30',
+    '2026',
+    '11',
+    '30',
+    '2',
+    '1',
+    '49',
+    'Mon 30 Nov',
+    '24',
+    '26',
+    '5',
+    '2026-12-31',
+  ]);
 });
 
 test('time functions', () => {
@@ -288,12 +309,13 @@ test('TODAY needs a fixed date', () => {
   assert.match(res.output, /#VALUE!/);
   assert.match(res.diagnostics[0]!.message, /fixed date/);
   assert.match(processMarkdown(src, { today: '2026-11-30' }).output, /\| 2026-11-30 \|/);
-  const fm = '---\nmdcalc: { today: "2026-11-30", locale: fi-FI }\n---\n\n' + src;
+  const fm = `---\nmdcalc: { today: "2026-11-30", locale: fi-FI }\n---\n\n${src}`;
   assert.match(processMarkdown(fm).output, /\| 30\.11\.2026 \|/);
 });
 
 test('format and kind mismatches are reported', () => {
-  const src = '| a | b | c |\n|---|---|---|\n| 2026-11-30 | | |\n<!-- calc\nB = WEEKDAY(A) :: dddd\nC = A :: 0.00\n-->\n';
+  const src =
+    '| a | b | c |\n|---|---|---|\n| 2026-11-30 | | |\n<!-- calc\nB = WEEKDAY(A) :: dddd\nC = A :: 0.00\n-->\n';
   const res = processMarkdown(src);
   assert.deepEqual(
     res.diagnostics.map((d) => d.message),
