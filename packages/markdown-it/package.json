@@ -1,0 +1,40 @@
+{
+  "name": "markdown-it-mdcalc",
+  "version": "0.1.0",
+  "description": "markdown-it plugin for mdcalc: recalculates spreadsheet formulas and charts in Markdown tables before rendering",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "markdown-it-plugin",
+    "markdown-it",
+    "mdcalc",
+    "table",
+    "spreadsheet",
+    "formula"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --conditions=source --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "mdcalc": "^0.1.0"
+  },
+  "peerDependencies": {
+    "markdown-it": ">=13"
+  },
+  "devDependencies": {
+    "markdown-it": "15.0.3",
+    "typescript": "^7.0.2"
+  }
+}
