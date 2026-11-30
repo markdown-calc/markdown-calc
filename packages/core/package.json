@@ -44,7 +44,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/markdown-calc/markdown-calc.git",
+    "url": "git+https://github.com/markdown-calc/markdown-calc.git",
     "directory": "packages/core"
   }
 }

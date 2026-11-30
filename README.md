@@ -46,7 +46,7 @@ xychart-beta
 ```
 ````
 
-Try it in the browser: the project site (GitHub Pages, built with `npm run site`) has a
+Try it in the browser: the [project site](https://markdown-calc.github.io/markdown-calc/) has a
 playground that shows the input, the recalculated Markdown and a preview with charts, the
 specification and a function directory.
 

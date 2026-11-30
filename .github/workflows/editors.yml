@@ -2,7 +2,7 @@ name: Editor integrations
 
 # Every editor integration is tested against a version matrix: the oldest supported version,
 # the latest stable release and, where available, a pre-release (allowed to fail).
-# Adding or extending support for an editor adds its job here (see data/claude-instructions.md).
+# Adding or extending support for an editor adds its job here (see CONTRIBUTING.md, "Editor and tool integrations").
 on:
   push:
     branches: [main]
