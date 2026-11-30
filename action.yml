@@ -1,0 +1,54 @@
+name: mdcalc check
+description: Check that spreadsheet formulas and charts in Markdown files are up to date (mdcalc --check)
+author: mdcalc
+branding:
+  icon: grid
+  color: blue
+inputs:
+  files:
+    description: Markdown files to check (space-separated globs; ** matches directories)
+    default: "**/*.md"
+  write:
+    description: Recalculate the files instead of only checking them ("true" or "false")
+    default: "false"
+  locale:
+    description: Default locale for number and date formats (e.g. fi-FI)
+    default: ""
+  decimal:
+    description: Default decimal separator ("," or ".")
+    default: ""
+  today:
+    description: Value of TODAY() and NOW() (ISO date or "now")
+    default: ""
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+    - name: Problem matcher for mdcalc diagnostics
+      shell: bash
+      run: echo "::add-matcher::${{ github.action_path }}/.github/mdcalc-problem-matcher.json"
+    - name: mdcalc
+      shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_WRITE: ${{ inputs.write }}
+        INPUT_LOCALE: ${{ inputs.locale }}
+        INPUT_DECIMAL: ${{ inputs.decimal }}
+        INPUT_TODAY: ${{ inputs.today }}
+        CLI: ${{ github.action_path }}/packages/core/src/cli.ts
+      run: |
+        shopt -s globstar nullglob
+        args=()
+        if [ "$INPUT_WRITE" = true ]; then args+=(--write); else args+=(--check); fi
+        [ -n "$INPUT_LOCALE" ] && args+=(--locale "$INPUT_LOCALE")
+        [ -n "$INPUT_DECIMAL" ] && args+=(--decimal "$INPUT_DECIMAL")
+        [ -n "$INPUT_TODAY" ] && args+=(--today "$INPUT_TODAY")
+        files=()
+        # shellcheck disable=SC2086 # the globs are expanded on purpose
+        for f in $INPUT_FILES; do
+          case "$f" in *node_modules*) ;; *) files+=("$f") ;; esac
+        done
+        if [ ${#files[@]} -eq 0 ]; then echo "No files match: $INPUT_FILES"; exit 0; fi
+        node "$CLI" "${args[@]}" "${files[@]}"

@@ -1,0 +1,38 @@
+name: Bug report
+description: Wrong result, crash or unexpected change to a document
+labels: [bug]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: The smallest Markdown that shows the problem (table, calc block, chart directive).
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output and diagnostics
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: CLI, library or editor, with versions (mdcalc, Node.js, editor, OS).
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference result
+      description: If the formula behaves differently from LibreOffice Calc or Excel, what do they give?

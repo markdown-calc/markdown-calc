@@ -1,0 +1,15 @@
+# pre-commit (https://pre-commit.com) hooks. They run the mdcalc CLI from npm.
+- id: mdcalc-check
+  name: mdcalc check
+  description: Fail if spreadsheet formulas or charts in Markdown files are out of date.
+  entry: mdcalc --check
+  language: node
+  additional_dependencies: [mdcalc]
+  types: [markdown]
+- id: mdcalc-write
+  name: mdcalc recalculate
+  description: Recalculate spreadsheet formulas and charts in Markdown files.
+  entry: mdcalc --write
+  language: node
+  additional_dependencies: [mdcalc]
+  types: [markdown]

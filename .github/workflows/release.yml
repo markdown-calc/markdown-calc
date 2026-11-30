@@ -1,0 +1,92 @@
+name: Release
+
+# Tags: v1.2.3 publishes the core package (npm); language-server-v1.2.3, markdown-it-v1.2.3 and
+# remark-v1.2.3 publish those npm packages; vscode-v1.2.3 the VS Code extension (Marketplace and
+# Open VSX). Publishing jobs run in the protected "release" environment,
+# which requires approval from a maintainer.
+on:
+  push:
+    tags: ["v*", "vscode-v*", "language-server-v*", "markdown-it-v*", "remark-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+  npm:
+    name: Publish to npm
+    if: "!startsWith(github.ref_name, 'vscode-v')"
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm ci
+      - name: Package of the tag
+        id: package
+        run: |
+          case "$GITHUB_REF_NAME" in
+            language-server-v*) dir=packages/language-server ;;
+            markdown-it-v*) dir=packages/markdown-it ;;
+            remark-v*) dir=packages/remark ;;
+            v*) dir=packages/core ;;
+            *) echo "Unknown tag $GITHUB_REF_NAME"; exit 1 ;;
+          esac
+          version="${GITHUB_REF_NAME##*v}"
+          test "$(node -p "require('./$dir/package.json').version")" = "$version"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - run: npm run build -w "${{ steps.package.outputs.dir }}"
+      - run: npm publish --provenance --access public -w "${{ steps.package.outputs.dir }}"
+
+  vscode:
+    name: Publish VS Code extension
+    if: startsWith(github.ref_name, 'vscode-v')
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # GitHub release with the .vsix
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check that the tag matches the extension version
+        run: test "vscode-v$(node -p "require('./packages/vscode/package.json').version")" = "${GITHUB_REF_NAME}"
+      - run: npm run package -w packages/vscode
+      - name: Publish to the Visual Studio Marketplace
+        run: npx --no-install vsce publish --packagePath mdcalc-vscode.vsix
+        working-directory: packages/vscode
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      - name: Publish to Open VSX
+        run: npx --no-install ovsx publish mdcalc-vscode.vsix --pat "$OVSX_PAT"
+        working-directory: packages/vscode
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+      - name: GitHub release
+        run: gh release create "$GITHUB_REF_NAME" packages/vscode/mdcalc-vscode.vsix --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

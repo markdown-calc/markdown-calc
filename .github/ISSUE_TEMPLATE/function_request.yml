@@ -1,0 +1,29 @@
+name: Function request
+description: Propose a new spreadsheet function
+labels: [function]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Function name and signature
+      placeholder: e.g. NETWORKDAYS.INTL(start, end, [weekend], [holidays])
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: OpenFormula / Excel / LibreOffice reference
+      description: Functions follow OpenFormula first, then Excel. Link the definition.
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: Use case
+      description: Which report or table needs it?
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Example formulas and expected results

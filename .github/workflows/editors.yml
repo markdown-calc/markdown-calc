@@ -1,0 +1,212 @@
+name: Editor integrations
+
+# Every editor integration is tested against a version matrix: the oldest supported version,
+# the latest stable release and, where available, a pre-release (allowed to fail).
+# Adding or extending support for an editor adds its job here (see data/claude-instructions.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1" # weekly: catches breakage from new editor releases
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vscode:
+    name: VS Code ${{ matrix.vscode }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.vscode == 'insiders' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        # 1.90.0 = engines.vscode in packages/vscode/package.json (keep in sync)
+        vscode: ["1.90.0", stable, insiders]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: packages/vscode/.vscode-test
+          key: vscode-${{ runner.os }}-${{ matrix.vscode }}-${{ github.run_id }}
+          restore-keys: vscode-${{ runner.os }}-${{ matrix.vscode }}-
+      - name: Integration tests (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:vscode -w packages/vscode
+        env:
+          VSCODE_VERSION: ${{ matrix.vscode }}
+      - name: Integration tests
+        if: runner.os != 'Linux'
+        run: npm run test:vscode -w packages/vscode
+        env:
+          VSCODE_VERSION: ${{ matrix.vscode }}
+
+  obsidian:
+    name: Obsidian ${{ matrix.obsidian }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.obsidian == 'latest-beta/latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        # app/installer version; "earliest" = minAppVersion in packages/obsidian/manifest.json
+        obsidian: [earliest/earliest, latest/latest, latest-beta/latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Skip the beta without Obsidian Insiders credentials
+        id: beta
+        if: matrix.obsidian == 'latest-beta/latest'
+        shell: bash
+        env:
+          OBSIDIAN_EMAIL: ${{ secrets.OBSIDIAN_EMAIL }}
+        run: |
+          if [ -z "$OBSIDIAN_EMAIL" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/cache@v4
+        if: steps.beta.outputs.skip != 'true'
+        with:
+          path: packages/obsidian/.obsidian-cache
+          key: obsidian-${{ runner.os }}-${{ matrix.obsidian }}-${{ github.run_id }}
+          restore-keys: obsidian-${{ runner.os }}-${{ matrix.obsidian }}-
+      - name: End-to-end tests (Linux, virtual display)
+        if: runner.os == 'Linux' && steps.beta.outputs.skip != 'true'
+        run: xvfb-run -a npm run test:obsidian -w packages/obsidian
+        env:
+          OBSIDIAN_VERSIONS: ${{ matrix.obsidian }}
+          OBSIDIAN_EMAIL: ${{ secrets.OBSIDIAN_EMAIL }}
+          OBSIDIAN_PASSWORD: ${{ secrets.OBSIDIAN_PASSWORD }}
+      - name: End-to-end tests
+        if: runner.os != 'Linux' && steps.beta.outputs.skip != 'true'
+        run: npm run test:obsidian -w packages/obsidian
+        env:
+          OBSIDIAN_VERSIONS: ${{ matrix.obsidian }}
+          OBSIDIAN_EMAIL: ${{ secrets.OBSIDIAN_EMAIL }}
+          OBSIDIAN_PASSWORD: ${{ secrets.OBSIDIAN_PASSWORD }}
+
+  neovim:
+    name: Neovim ${{ matrix.neovim }} (language server)
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.neovim == 'nightly' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        neovim: [v0.10.4, stable, nightly]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.neovim }}
+      - run: npm run test:neovim -w packages/language-server
+
+  emacs:
+    name: Emacs ${{ matrix.emacs }} (eglot, language server)
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.emacs == 'snapshot' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        emacs: ["29.4", "30.1", snapshot]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: purcell/setup-emacs@master
+        with:
+          version: ${{ matrix.emacs }}
+      - run: npm run test:emacs -w packages/language-server
+
+  markdown-it:
+    name: markdown-it ${{ matrix.markdown-it }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        markdown-it: ["13.0.2", "14", latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save -w packages/markdown-it "markdown-it@${{ matrix.markdown-it }}"
+      - run: npm test -w packages/markdown-it
+
+  remark:
+    name: remark (unified ${{ matrix.unified }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - unified: "10"
+            packages: unified@10 remark-parse@10 remark-gfm@3 remark-stringify@10
+          - unified: "11"
+            packages: unified@11 remark-parse@11 remark-gfm@4 remark-stringify@11
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save -w packages/remark ${{ matrix.packages }}
+      - run: npm test -w packages/remark
+
+  pandoc:
+    name: Pandoc ${{ matrix.pandoc }} (Lua filter)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # oldest supported and a current release
+        pandoc: ["3.1.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install Pandoc
+        run: |
+          curl -fsSL "https://github.com/jgm/pandoc/releases/download/${{ matrix.pandoc }}/pandoc-${{ matrix.pandoc }}-linux-amd64.tar.gz" -o pandoc.tgz
+          tar -xzf pandoc.tgz
+          echo "$PWD/pandoc-${{ matrix.pandoc }}/bin" >> "$GITHUB_PATH"
+      - run: sh packages/pandoc/test/run.sh
+
+  quarto:
+    name: Quarto ${{ matrix.quarto }} (extension)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # quarto-required in _extension.yml, and the current release
+        quarto: ["1.4.557", release]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: quarto-dev/quarto-actions/setup@v2
+        with:
+          version: ${{ matrix.quarto }}
+      - run: sh packages/pandoc/test/quarto/run.sh

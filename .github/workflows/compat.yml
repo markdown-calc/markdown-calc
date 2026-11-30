@@ -1,0 +1,41 @@
+name: OpenFormula compatibility
+
+# Evaluates packages/core/test/compat/cases.txt in mdcalc and in LibreOffice Calc.
+on:
+  push:
+    branches: [main]
+    paths: ["packages/core/**", ".github/workflows/compat.yml"]
+  pull_request:
+    paths: ["packages/core/**", ".github/workflows/compat.yml"]
+  schedule:
+    - cron: "17 4 * * 1" # weekly, Monday 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  libreoffice:
+    name: LibreOffice (${{ matrix.libreoffice }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # distro: oldest supported (Ubuntu 24.04 package); latest: current stable from the PPA
+        libreoffice: [distro, latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install LibreOffice
+        run: |
+          if [ "${{ matrix.libreoffice }}" = latest ]; then
+            sudo add-apt-repository -y ppa:libreoffice/ppa
+          fi
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc-nogui
+          soffice --version
+      - run: npm ci
+      - run: npm run test:compat

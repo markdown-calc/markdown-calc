@@ -1,14 +1,34 @@
 {
   "name": "mdcalc-monorepo",
   "private": true,
+  "type": "module",
   "workspaces": [
     "packages/core",
-    "packages/vscode"
+    "packages/vscode",
+    "packages/playground",
+    "packages/obsidian",
+    "packages/language-server",
+    "packages/markdown-it",
+    "packages/remark"
   ],
   "scripts": {
     "build": "npm run build --workspaces",
     "test": "npm test --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
-    "test:compat": "npm run test:compat -w packages/core"
+    "test:compat": "npm run test:compat -w packages/core",
+    "coverage": "npm run coverage -w packages/core",
+    "typecheck": "npm run typecheck --workspaces && tsc -p scripts/tsconfig.json",
+    "lint": "biome lint . && markdownlint-cli2",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check:docs": "node scripts/generate-docs.ts --check && node packages/core/src/cli.ts --check README.md SPEC.md examples/README.md packages/vscode/README.md $(ls examples/*.md | grep -v 08-errors)",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run check:docs",
+    "docs:generate": "node scripts/generate-docs.ts",
+    "spec:json": "node scripts/export-spec.ts",
+    "site": "npm run build -w packages/playground && node scripts/build-site.ts"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "markdownlint-cli2": "^0.24.2",
+    "typescript": "^7.0.2"
   }
 }

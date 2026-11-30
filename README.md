@@ -41,10 +41,14 @@ D4 = SUM(D:D)
 xychart-beta
   title "Sales"
   x-axis "Product" ["Coffee", "Bun"]
-  y-axis "Total"
+  y-axis "Total" 0 --> 15
   bar [13.5, 6]
 ```
 ````
+
+Try it in the browser: the project site (GitHub Pages, built with `npm run site`) has a
+playground that shows the input, the recalculated Markdown and a preview with charts, the
+specification and a function directory.
 
 ## Why
 
@@ -77,17 +81,15 @@ instead of the value anywhere else. mdcalc aims to be the shared, editor-indepen
 
 Functions:
 
-* Aggregates: `SUM`, `AVERAGE` (`AVG`, `MEAN`), `MIN`, `MAX`, `MEDIAN`, `COUNT`, `COUNTA`,
-  `COUNTBLANK`, `PRODUCT`, `SUMPRODUCT`, `STDEV`, `STDEVP`, `VAR`, `VARP`
+<!-- generated: function-list -->
+* Aggregates: `SUM`, `AVERAGE`, `MIN`, `MAX`, `MEDIAN`, `COUNT`, `COUNTA`, `COUNTBLANK`, `PRODUCT`, `SUMPRODUCT`, `STDEV`, `VAR`, `STDEVP`, `VARP`
 * Conditional: `SUMIF`, `COUNTIF`, `AVERAGEIF`, `SUMIFS`, `COUNTIFS`, `AVERAGEIFS`
-* Rounding and math: `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `INT`, `CEILING`, `FLOOR`, `MOD`,
-  `POWER`, `SQRT`, `ABS`, `SIGN`
+* Rounding and math: `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `INT`, `CEILING`, `FLOOR`, `MOD`, `POWER`, `SQRT`, `SIGN`, `ABS`
 * Logic: `IF`, `IFERROR`, `AND`, `OR`, `NOT`
-* Dates and times: `DATE`, `TIME`, `TODAY`, `NOW`, `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`,
-  `SECOND`, `WEEKDAY`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`, `DAYS`, `DATEDIF`, `NETWORKDAYS`,
-  `WORKDAY`
+* Dates and times: `DATE`, `TIME`, `TODAY`, `NOW`, `YEAR`, `MONTH`, `DAY`, `HOUR`, `MINUTE`, `SECOND`, `WEEKDAY`, `ISOWEEKNUM`, `EDATE`, `EOMONTH`, `DAYS`, `DATEDIF`, `NETWORKDAYS`, `WORKDAY`
 * Lookup: `XLOOKUP`, `VLOOKUP`, `INDEX`, `MATCH`
 * Text: `TEXT`
+<!-- /generated -->
 
 Operators: `+ - * / ^ %`, comparisons, `&`, with the precedence of Excel and LibreOffice.
 Arguments may be separated by `,` or `;` and `$` signs are ignored, so formulas can be pasted
@@ -170,6 +172,18 @@ Charts plot the nearest table above (or `table=name`), skip summary rows, and ar
 on every run. Durations are plotted in hours. See [SPEC.md §8](SPEC.md#8-charts) for all
 attributes.
 
+## Other editors (language server)
+
+[packages/language-server](packages/language-server) is a Language Server Protocol server with
+diagnostics, recalculation as formatting, hovers, code lenses, the formula grid as inlay hints,
+completion and go to definition. Its README has setup snippets for Neovim, Emacs, Helix, Zed,
+Sublime Text and JetBrains IDEs; Neovim and Emacs are tested in CI.
+
+## Obsidian
+
+The plugin in [packages/obsidian](packages/obsidian) recalculates notes on command or after a
+pause in typing and shows formula errors in the status bar. Obsidian draws the charts.
+
 ## VS Code
 
 The extension in [packages/vscode](packages/vscode) recalculates on save, shows the formula
@@ -195,6 +209,48 @@ mdcalc --today 2026-11-30 a.md   # value of TODAY() and NOW() (or "now")
 
 Diagnostics are printed as `file:line: error: message`.
 
+## Site generators and reports
+
+* **markdown-it** (VitePress, Eleventy, HedgeDoc): [markdown-it-mdcalc](packages/markdown-it).
+* **remark / unified** (Docusaurus, Astro, MDX): [remark-mdcalc](packages/remark), which can also
+  fail a build when a document is out of date.
+* **Pandoc** (PDF, Word): the [Lua filter](packages/pandoc) recalculates during conversion, or
+  recalculate first with the CLI. Charts need a Mermaid filter such as `mermaid-filter`.
+
+  ```sh
+  pandoc -f gfm --lua-filter packages/pandoc/mdcalc.lua report.md -o report.pdf   # also a Quarto extension
+  mdcalc report.md | pandoc -f gfm -o report.docx
+  ```
+
+## Continuous integration
+
+Check in CI that every document is up to date and free of formula errors, with errors shown as
+pull request annotations:
+
+```yaml
+# .github/workflows/docs.yml
+on: [push, pull_request]
+jobs:
+  mdcalc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: OWNER/mdcalc@v0
+        with:
+          files: '**/*.md'    # also: locale, decimal, today, write
+```
+
+Or as a [pre-commit](https://pre-commit.com) hook:
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/OWNER/mdcalc
+    rev: v0.2.0
+    hooks:
+      - id: mdcalc-check     # or mdcalc-write to recalculate on commit
+```
+
 ## Library
 
 ```ts
@@ -205,7 +261,7 @@ const { output, changed, diagnostics } = processMarkdown(markdown, { decimal: ',
 
 ## Repository layout
 
-```
+```text
 SPEC.md               specification; its examples are the conformance tests
 packages/core/        mdcalc: library + CLI (npm package "mdcalc", no runtime dependencies)
 packages/vscode/      VS Code extension; bundles the core with esbuild
@@ -222,7 +278,7 @@ Requires Node.js 22.18 or newer (TypeScript runs natively, no build step needed 
 ```sh
 npm install
 npm test              # core unit tests + SPEC.md examples + extension tests
-npm run test:compat   # compare ~140 formulas with LibreOffice Calc (needs soffice; skipped otherwise)
+npm run test:compat   # compare about 120 formulas with LibreOffice Calc (needs soffice; skipped otherwise)
 npm run typecheck
 npm run build         # core dist/ and extension bundle
 node packages/core/src/cli.ts examples/report.md
@@ -230,16 +286,16 @@ node packages/core/src/cli.ts examples/report.md
 
 ## Roadmap
 
-- [x] Core: parser, formula engine, number formats, write-back, CLI
-- [x] Mermaid charts (bar, line, pie)
-- [x] VS Code extension: recalculate on save, hover to see formulas, diagnostics
-- [x] Conditional and statistical functions, this-row / this-column ranges, front matter defaults
-- [x] Dates, times and durations with locale formats
-- [ ] Publish to npm and the VS Code Marketplace
-- [ ] Read Advanced Tables / Org-mode `TBLFM` formulas
-- [x] References between tables and lookup functions
-- [ ] remark / markdown-it plugins, Obsidian plugin, Pandoc filter
-- [ ] Tables inside lists and block quotes
+* [x] Core: parser, formula engine, number formats, write-back, CLI
+* [x] Mermaid charts (bar, line, pie)
+* [x] VS Code extension: recalculate on save, hover to see formulas, diagnostics
+* [x] Conditional and statistical functions, this-row / this-column ranges, front matter defaults
+* [x] Dates, times and durations with locale formats
+* [ ] Publish to npm and the VS Code Marketplace
+* [ ] Read Advanced Tables / Org-mode `TBLFM` formulas
+* [x] References between tables and lookup functions
+* [ ] remark / markdown-it plugins, Obsidian plugin, Pandoc filter
+* [ ] Tables inside lists and block quotes
 
 ## License
 

@@ -1,0 +1,30 @@
+name: Specification proposal
+description: Change or extend the format (syntax, semantics, attributes, charts)
+labels: [spec]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Larger ideas are best discussed first in GitHub Discussions (Spec feedback).
+        Accepted proposals become a pull request with SPEC.md text, examples (which are tests)
+        and the reference implementation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: Syntax and semantics, with before/after examples.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Compatibility
+      description: Does this change existing documents or output? How do other tools (OpenFormula, Excel, renderers) handle it?
+    validations:
+      required: true
