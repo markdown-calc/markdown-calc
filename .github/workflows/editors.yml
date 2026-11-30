@@ -26,13 +26,13 @@ jobs:
         # 1.90.0 = engines.vscode in packages/vscode/package.json (keep in sync)
         vscode: ["1.90.0", stable, insiders]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: packages/vscode/.vscode-test
           key: vscode-${{ runner.os }}-${{ matrix.vscode }}-${{ github.run_id }}
@@ -59,8 +59,8 @@ jobs:
         # app/installer version; "earliest" = minAppVersion in packages/obsidian/manifest.json
         obsidian: [earliest/earliest, latest/latest, latest-beta/latest]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -73,7 +73,7 @@ jobs:
           OBSIDIAN_EMAIL: ${{ secrets.OBSIDIAN_EMAIL }}
         run: |
           if [ -z "$OBSIDIAN_EMAIL" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: steps.beta.outputs.skip != 'true'
         with:
           path: packages/obsidian/.obsidian-cache
@@ -103,8 +103,8 @@ jobs:
       matrix:
         neovim: [v0.10.4, stable, nightly]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -124,8 +124,8 @@ jobs:
       matrix:
         emacs: ["29.4", "30.1", snapshot]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -143,8 +143,8 @@ jobs:
       matrix:
         markdown-it: ["13.0.2", "14", latest]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -164,8 +164,8 @@ jobs:
           - unified: "11"
             packages: unified@11 remark-parse@11 remark-gfm@4 remark-stringify@11
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -182,8 +182,8 @@ jobs:
         # oldest supported and a current release
         pandoc: ["3.1.13", "3.14"]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install Pandoc
@@ -202,8 +202,8 @@ jobs:
         # quarto-required in _extension.yml, and the current release
         quarto: ["1.4.557", release]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - uses: quarto-dev/quarto-actions/setup@v2
