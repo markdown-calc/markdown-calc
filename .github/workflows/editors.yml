@@ -32,7 +32,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: packages/vscode/.vscode-test
           key: vscode-${{ runner.os }}-${{ matrix.vscode }}-${{ github.run_id }}
@@ -73,7 +73,7 @@ jobs:
           OBSIDIAN_EMAIL: ${{ secrets.OBSIDIAN_EMAIL }}
         run: |
           if [ -z "$OBSIDIAN_EMAIL" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         if: steps.beta.outputs.skip != 'true'
         with:
           path: packages/obsidian/.obsidian-cache
