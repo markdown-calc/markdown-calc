@@ -121,3 +121,28 @@ C2 = COM.MICROSOFT.XLOOKUP(3, A2:A3, A2:A3)
   const unknown = processMarkdown('| a |\n|---|\n| |\n<!-- calc: A2 = MDCALC.NOPE(1) -->\n');
   assert.match(unknown.diagnostics[0]!.message, /Unknown function MDCALC\.NOPE\(\)/);
 });
+
+test('logical results are written as TRUE and FALSE', () => {
+  const src = md(`
+| x | big | flag | n | count |
+|---|---|---|---|---|
+| 4 | | | | |
+| 1 | | | | |
+| 7 | | TRUE | | |
+<!-- calc
+B = A > 3
+C2 = AND(A2 > 3, A3 < 2)
+C3 = IF(A3 > 5, 1)
+D = B + 0
+E2 = B2 + B4
+E3 = A2 > 3 :: 0
+E4 = IF(C4, "yes", "no")
+-->
+`);
+  const rows = processMarkdown(src).output.split('\n').slice(2, 5);
+  assert.deepEqual(rows, [
+    '| 4 | TRUE | TRUE | 1 | 2 |',
+    '| 1 | FALSE | FALSE | 0 | 1 |',
+    '| 7 | TRUE | TRUE | 1 | yes |',
+  ]);
+});

@@ -47,6 +47,9 @@ The VS Code extension has its own changelog in
 
 * Bar charts start their y axis at zero with a rounded maximum (Mermaid started it near the
   smallest value, which hid small bars).
+* Logical results (comparisons, `AND`, `OR`, `NOT`, `TRUE`, `FALSE`) are written as `TRUE` and
+  `FALSE` instead of 1 and 0; their values are still 1 and 0 (ADR 0014). Cells containing
+  `TRUE` or `FALSE` are read as logical values.
 
 ### Deprecated
 

@@ -147,14 +147,14 @@ export const FUNCTION_DOCS: FunctionDoc[] = [
   {
     names: ['IF'],
     syntax: '`IF(cond, a, b)`',
-    summary: '`a` if `cond` is non-zero / non-empty, else `b` (0 if omitted).',
+    summary: '`a` if `cond` is TRUE (non-zero, non-empty), else `b` (FALSE if omitted).',
     category: 'logic',
   },
   { names: ['IFERROR'], syntax: '`IFERROR(x, alt)`', summary: '`x`, or `alt` if `x` is an error.', category: 'logic' },
   {
     names: ['AND', 'OR', 'NOT'],
     syntax: '`AND(...)`, `OR(...)`, `NOT(x)`',
-    summary: 'Logic, result 1 or 0.',
+    summary: 'Logic, result TRUE or FALSE.',
     category: 'logic',
   },
   // Lookup

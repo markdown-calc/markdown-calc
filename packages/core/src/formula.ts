@@ -8,7 +8,7 @@
 import { FUNCTION_NAMES } from './functions.ts';
 
 export type Node =
-  | { t: 'num'; v: number; dec: number }
+  | { t: 'num'; v: number; dec: number; logical?: boolean }
   | { t: 'str'; v: string }
   | { t: 'cell'; col: number; row: number }
   | { t: 'col'; col: number }
@@ -314,7 +314,7 @@ class Parser {
     ) {
       // OpenFormula writes the logical constants as functions: TRUE(), FALSE().
       this.i += 3;
-      return { t: 'num', v: t.v.toUpperCase() === 'TRUE' ? 1 : 0, dec: 0 };
+      return { t: 'num', v: t.v.toUpperCase() === 'TRUE' ? 1 : 0, dec: 0, logical: true };
     }
     if (t.k === 'id' && this.toks[this.i + 1]?.k === 'op' && this.toks[this.i + 1]?.v === '(') {
       const name = t.v.toUpperCase();
@@ -336,7 +336,7 @@ class Parser {
     }
     if (t.k === 'id' && /^(TRUE|FALSE)$/i.test(t.v)) {
       this.next();
-      return { t: 'num', v: t.v.toUpperCase() === 'TRUE' ? 1 : 0, dec: 0 };
+      return { t: 'num', v: t.v.toUpperCase() === 'TRUE' ? 1 : 0, dec: 0, logical: true };
     }
     if (t.k === 'table') {
       this.next();

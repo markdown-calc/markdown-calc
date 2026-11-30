@@ -19,7 +19,7 @@ supersedes it.
 | 0011 | [WEEKDAY does not depend on the locale](0011-weekday.md) | Accepted |
 | 0012 | [Order of precedence for number and date settings](0012-number-settings.md) | Accepted |
 | 0013 | [Text comparisons ignore case; criteria accept wildcards](0013-text-comparison.md) | Accepted |
-| 0014 | [Logical results are written as 1 and 0](0014-logical-output.md) | Open |
+| 0014 | [Logical results are written as TRUE and FALSE](0014-logical-output.md) | Accepted |
 | 0015 | [Charts are written as Mermaid](0015-mermaid.md) | Accepted |
 
 New records use the same sections: Context, Decision, Alternatives considered, Consequences.

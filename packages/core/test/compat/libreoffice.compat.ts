@@ -3,7 +3,7 @@
  *
  * Every formula in cases.txt is evaluated by mdcalc and by LibreOffice, which recalculates an
  * OpenDocument spreadsheet headlessly (`soffice --convert-to csv`). Results must agree; numbers
- * are compared to the precision mdcalc shows, and TRUE/FALSE equal 1/0.
+ * are compared to the precision mdcalc shows; logical results must be written as TRUE/FALSE too.
  *
  * Run with `npm run test:compat` (needs `soffice` on PATH, or MDCALC_SOFFICE=/path/to/soffice).
  * Skipped when LibreOffice is not installed.
@@ -185,8 +185,6 @@ function mdcalc(cases: Case[]): string[] {
 }
 
 function asNumber(s: string): number | null {
-  if (s === 'TRUE') return 1;
-  if (s === 'FALSE') return 0;
   // LibreOffice shows a result computed from a percentage as a percentage (-50.00%).
   const pct = /^(-?[\d.]+)%$/.exec(s);
   if (pct) return Number(pct[1]) / 100;

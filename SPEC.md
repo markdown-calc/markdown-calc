@@ -424,12 +424,12 @@ D5 = SUM(D:D)
 | Syntax | Meaning |
 |---|---|
 | `12`, `0.5`, `"text"` | Number and string literals. Formula numbers always use `.` as the decimal point. |
-| `TRUE`, `FALSE`, `TRUE()`, `FALSE()` | Logical constants, 1 and 0. |
+| `TRUE`, `FALSE`, `TRUE()`, `FALSE()` | Logical constants (section 3.1). |
 | `B2`, `B`, `[Qty]` | References (section 1, 2.1). `$` signs of absolute references (`$B$2`) are accepted and ignored. |
 | `B2:B5`, `B:B`, `[Qty]:[Price]`, `B@:E@`, `@2:@5`, `@:@` | Ranges, only valid as function arguments. |
 | `+ - * / ^` | Arithmetic. `^` is power. |
 | `-x`, `x%` | Negation; percent (`x / 100`). |
-| `= <> < > <= >=` | Comparison, result 1 or 0. `==` and `!=` are accepted too. |
+| `= <> < > <= >=` | Comparison, result TRUE or FALSE. `==` and `!=` are accepted too. |
 | `&` | Text concatenation. |
 | `( )` | Grouping. |
 
@@ -446,7 +446,36 @@ A referenced cell is read as:
 
 * **empty** if it has no text. Empty counts as 0 in arithmetic and is skipped by functions.
 * **number** if its text is a number (section 5), with emphasis such as `**12**` removed.
+* **logical** if its text is `TRUE` or `FALSE` (in any case).
 * **text** otherwise. Text in arithmetic gives `#VALUE!`; functions skip text in ranges.
+
+**Logical values** come from comparisons, `AND`, `OR`, `NOT`, the constants `TRUE` and `FALSE`
+and `IF` without an else branch. As in LibreOffice Calc they are the numbers 1 and 0: `TRUE + 1`
+is 2, `SUM` counts them and `&` joins them as `1` and `0`. A logical result is written as `TRUE`
+or `FALSE`; an explicit format (section 5.3) writes it as a number. Arithmetic on logical values
+gives a number.
+
+```````````````````````````````` example
+| Item | Qty | Low | Order |
+|------|----:|-----|------:|
+| Pens |   3 |     |       |
+| Ink  |  12 |     |       |
+| Pads |   0 |     |       |
+<!-- calc
+C = B < 5
+D = C * 10
+-->
+.
+| Item | Qty | Low   | Order |
+|------|----:|-------|------:|
+| Pens |   3 | TRUE  |    10 |
+| Ink  |  12 | FALSE |     0 |
+| Pads |   0 | TRUE  |    10 |
+<!-- calc
+C = B < 5
+D = C * 10
+-->
+````````````````````````````````
 
 ### 3.2 Functions
 
@@ -478,9 +507,9 @@ Function names are case-insensitive.
 | `MOD(a, b)` | Remainder with the sign of `b`. |
 | `POWER(a, b)`, `SQRT(x)`, `SIGN(x)` | Power, square root, sign. |
 | `ABS(x)` | Absolute value. |
-| `IF(cond, a, b)` | `a` if `cond` is non-zero / non-empty, else `b` (0 if omitted). |
+| `IF(cond, a, b)` | `a` if `cond` is TRUE (non-zero, non-empty), else `b` (FALSE if omitted). |
 | `IFERROR(x, alt)` | `x`, or `alt` if `x` is an error. |
-| `AND(...)`, `OR(...)`, `NOT(x)` | Logic, result 1 or 0. |
+| `AND(...)`, `OR(...)`, `NOT(x)` | Logic, result TRUE or FALSE. |
 | `XLOOKUP(value, keys, results, [if_not_found], [mode])` | The entry of `results` at the position where `keys` matches `value`; `if_not_found` (default `#N/A`) when there is none. `mode`: 0 exact (default), 2 exact with wildcards `*` and `?`, -1 exact or next smaller, 1 exact or next larger (data need not be sorted). |
 | `VLOOKUP(value, range, column, [approximate])` | Searches the first column of `range` and returns the cell of the given column (1 = first). `approximate` defaults to TRUE as in Excel: the first column must be sorted ascending and the last key ≤ `value` is used; give FALSE for an exact match. |
 | `INDEX(range, row, [column])` | The cell at a position (1-based) of a range; a single row or column can be indexed with one number. |
@@ -1250,7 +1279,8 @@ Deliberate differences:
   both a document setting; these are its defaults for new documents and Excel's behaviour.
 * `CEILING` and `FLOOR` follow Excel for negative numbers (LibreOffice's `CEILING.XCL` and
   `FLOOR.XCL`); OpenFormula's `CEILING` differs there.
-* Logical results are written as 1 and 0, not TRUE and FALSE.
+* Logical values are numbers, as in LibreOffice: `SUM` counts them in ranges and `"x" & TRUE`
+  is `x1`. Excel skips them in ranges and writes `xTRUE`.
 * References to other tables use the Excel form `table!B2`; LibreOffice's default notation is
   `table.B2` (its "Excel A1" setting uses `!`).
 * `B:B` means the data rows of a column (summary rows excluded), not the whole column.

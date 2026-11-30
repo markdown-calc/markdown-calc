@@ -52,7 +52,17 @@ import type { Table } from './table.ts';
 export type ErrCode = '#DIV/0!' | '#VALUE!' | '#REF!' | '#NAME?' | '#CYCLE!' | '#NUM!' | '#N/A';
 
 export type Val =
-  | { k: 'num'; v: number; dec: number; fixed?: boolean; unit?: Unit; kind?: TemporalKind; tpat?: string }
+  | {
+      k: 'num';
+      v: number;
+      dec: number;
+      fixed?: boolean;
+      unit?: Unit;
+      kind?: TemporalKind;
+      tpat?: string;
+      /** A logical value (1 or 0), written as TRUE or FALSE (ADR 0014). */
+      logical?: boolean;
+    }
   | { k: 'str'; v: string }
   | { k: 'empty' }
   | { k: 'err'; code: ErrCode };
@@ -270,6 +280,10 @@ function truthy(v: Val): boolean | ErrCode {
     case 'err':
       return v.code;
   }
+}
+
+function logical(b: boolean): Val {
+  return { k: 'num', v: b ? 1 : 0, dec: 0, logical: true };
 }
 
 function num(v: number, dec: number, unit?: Unit): Val {
@@ -530,6 +544,7 @@ export function prepareTable(
     const text = rows[r]?.[c] ?? '';
     const { inner } = unwrap(text);
     if (inner === '') return { k: 'empty' };
+    if (/^(TRUE|FALSE)$/i.test(inner)) return logical(inner.toUpperCase() === 'TRUE');
     const p = parseNumber(inner, dec);
     if (!p) {
       const t = parseTemporal(inner, pctx);
@@ -1071,7 +1086,7 @@ export function prepareTable(
         const c = truthy(evalNode(args[0]!, row));
         if (typeof c === 'string') return err(c);
         if (c) return evalNode(args[1]!, row);
-        return args[2] ? evalNode(args[2], row) : { k: 'num', v: 0, dec: 0 };
+        return args[2] ? evalNode(args[2], row) : logical(false);
       }
       case 'AND':
       case 'OR':
@@ -1081,7 +1096,7 @@ export function prepareTable(
         const e = vals.find((v) => typeof v === 'string');
         if (typeof e === 'string') return err(e);
         const b = name === 'AND' ? vals.every(Boolean) : name === 'OR' ? vals.some(Boolean) : !vals[0];
-        return { k: 'num', v: b ? 1 : 0, dec: 0 };
+        return logical(b);
       }
       case 'ROUND': {
         if (args.length < 1 || args.length > 2) return err('#VALUE!');
@@ -1243,7 +1258,7 @@ export function prepareTable(
   const evalNode = (n: Node, row: number): Val => {
     switch (n.t) {
       case 'num':
-        return { k: 'num', v: n.v, dec: n.dec };
+        return n.logical ? logical(n.v !== 0) : { k: 'num', v: n.v, dec: n.dec };
       case 'str':
         return { k: 'str', v: n.v };
       case 'cell':
@@ -1288,7 +1303,7 @@ export function prepareTable(
         if (['=', '<>', '<', '>', '<=', '>='].includes(n.op)) {
           if (l.k === 'err') return l;
           if (r.k === 'err') return r;
-          return { k: 'num', v: compare(l, r, n.op) ? 1 : 0, dec: 0 };
+          return logical(compare(l, r, n.op));
         }
         const a = toNum(l);
         if (typeof a === 'string') return err(a);
@@ -1485,6 +1500,11 @@ export function renderValue(
       let fmt: NumFormat;
       if (override?.kind === 'temporal') {
         body = '#VALUE!';
+        break;
+      }
+      // Logical values are written as TRUE/FALSE unless the statement asks for a number format.
+      if (v.logical && !override) {
+        body = v.v ? 'TRUE' : 'FALSE';
         break;
       }
       if (override?.kind === 'full') {

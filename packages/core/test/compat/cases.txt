@@ -26,6 +26,18 @@
 "b">"A"
 TRUE+1
 TRUE()+FALSE()
+1<2
+"b"<"A"
+TRUE
+FALSE()
+-TRUE
+"x"&TRUE
+AND(A2>3;A3<2)
+OR(A2>5;A3>5)
+NOT(A2)
+IF(A2>5;1)
+IF(A2>3;TRUE;FALSE)
+SUM(A2>3;TRUE)
 
 # Separators and absolute references copied from a spreadsheet
 SUM($A$2;A3)
