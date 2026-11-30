@@ -6,18 +6,18 @@ import {
   recalculation,
   summary,
   tableGridAt,
-  type MdcalcSettings,
+  type MarkdownCalcSettings,
   type TableGrid,
 } from './logic.ts';
 import { editorGrid } from './editor-grid.ts';
 
-export default class MdcalcPlugin extends Plugin {
-  override settings: MdcalcSettings = { ...DEFAULT_SETTINGS };
+export default class MarkdownCalcPlugin extends Plugin {
+  override settings: MarkdownCalcSettings = { ...DEFAULT_SETTINGS };
   private statusBar: HTMLElement | null = null;
   private timer: number | undefined;
 
   override async onload(): Promise<void> {
-    this.settings = { ...DEFAULT_SETTINGS, ...((await this.loadData()) as Partial<MdcalcSettings> | null) };
+    this.settings = { ...DEFAULT_SETTINGS, ...((await this.loadData()) as Partial<MarkdownCalcSettings> | null) };
 
     this.addCommand({
       id: 'recalculate',
@@ -63,7 +63,7 @@ export default class MdcalcPlugin extends Plugin {
     // The same grid in the editor's source mode.
     this.registerEditorExtension(editorGrid(() => this.settings));
 
-    this.addSettingTab(new MdcalcSettingTab(this.app, this));
+    this.addSettingTab(new MarkdownCalcSettingTab(this.app, this));
   }
 
   override onunload(): void {
@@ -80,13 +80,13 @@ export default class MdcalcPlugin extends Plugin {
     const text = editor.getValue();
     const { edit, result } = recalculation(text, this.settings);
     if (edit) {
-      editor.replaceRange(edit.text, editor.offsetToPos(edit.start), editor.offsetToPos(edit.end), 'mdcalc');
+      editor.replaceRange(edit.text, editor.offsetToPos(edit.start), editor.offsetToPos(edit.end), 'markdown-calc');
     }
     this.statusBar?.setText(summary({ ...result, changed: false }));
     const errors = result.diagnostics.filter((d) => d.severity === 'error');
     if (explicit && errors.length) {
       new Notice(
-        `mdcalc: ${errors.length} formula error${errors.length > 1 ? 's' : ''}\n` +
+        `markdown-calc: ${errors.length} formula error${errors.length > 1 ? 's' : ''}\n` +
           errors
             .slice(0, 5)
             .map((d) => `Line ${d.line}: ${d.message}`)
@@ -94,7 +94,7 @@ export default class MdcalcPlugin extends Plugin {
         8000,
       );
     } else if (explicit && !edit) {
-      new Notice('mdcalc: tables are up to date');
+      new Notice('markdown-calc: tables are up to date');
     }
   }
 
@@ -108,10 +108,10 @@ export default class MdcalcPlugin extends Plugin {
   }
 }
 
-class MdcalcSettingTab extends PluginSettingTab {
-  plugin: MdcalcPlugin;
+class MarkdownCalcSettingTab extends PluginSettingTab {
+  plugin: MarkdownCalcPlugin;
 
-  constructor(app: App, plugin: MdcalcPlugin) {
+  constructor(app: App, plugin: MarkdownCalcPlugin) {
     super(app, plugin);
     this.plugin = plugin;
   }
@@ -131,7 +131,7 @@ class MdcalcSettingTab extends PluginSettingTab {
           .addOption('command', 'Only on command')
           .setValue(s.recalculate)
           .onChange((v) => {
-            s.recalculate = v as MdcalcSettings['recalculate'];
+            s.recalculate = v as MarkdownCalcSettings['recalculate'];
             save();
           }),
       );
@@ -164,7 +164,7 @@ class MdcalcSettingTab extends PluginSettingTab {
           .addOption(',', 'Comma (,)')
           .setValue(s.decimal)
           .onChange((v) => {
-            s.decimal = v as MdcalcSettings['decimal'];
+            s.decimal = v as MarkdownCalcSettings['decimal'];
             save();
           }),
       );
@@ -181,18 +181,18 @@ class MdcalcSettingTab extends PluginSettingTab {
 }
 
 function addGrid(table: HTMLTableElement, grid: TableGrid): void {
-  if (table.classList.contains('mdcalc-grid')) return;
-  table.classList.add('mdcalc-grid');
+  if (table.classList.contains('markdown-calc-grid')) return;
+  table.classList.add('markdown-calc-grid');
   const rows = Array.from(table.rows);
   const letters = document.createElement('tr');
-  letters.className = 'mdcalc-grid-letters';
+  letters.className = 'markdown-calc-grid-letters';
   letters.append(labelCell('th', ''), ...grid.columns.map((c) => labelCell('th', c)));
   rows[0]?.parentElement?.prepend(letters);
   rows.forEach((row, i) => {
     const n = grid.rows[i];
     const label = labelCell(i === 0 ? 'th' : 'td', n === undefined ? '' : String(n));
-    label.classList.add('mdcalc-grid-row');
-    if (n !== undefined && grid.summaryRows.has(n)) label.classList.add('mdcalc-grid-summary');
+    label.classList.add('markdown-calc-grid-row');
+    if (n !== undefined && grid.summaryRows.has(n)) label.classList.add('markdown-calc-grid-summary');
     row.prepend(label);
   });
 }
@@ -200,6 +200,6 @@ function addGrid(table: HTMLTableElement, grid: TableGrid): void {
 function labelCell(tag: 'td' | 'th', text: string): HTMLTableCellElement {
   const el = document.createElement(tag);
   el.textContent = text;
-  el.classList.add('mdcalc-grid-label');
+  el.classList.add('markdown-calc-grid-label');
   return el;
 }

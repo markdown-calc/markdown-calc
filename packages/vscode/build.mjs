@@ -1,4 +1,4 @@
-// Bundles the extension and the mdcalc core (from its TypeScript sources) into one file.
+// Bundles the extension and the markdown-calc core (from its TypeScript sources) into one file.
 import * as esbuild from 'esbuild';
 
 const options = {

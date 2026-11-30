@@ -1,11 +1,11 @@
 {
-  "name": "mdcalc",
+  "name": "markdown-calc",
   "version": "0.1.0",
   "description": "Spreadsheet formulas and Mermaid charts for plain Markdown tables. Computed values are written back into the file, so the Markdown renders correctly everywhere.",
   "type": "module",
   "license": "MIT",
   "bin": {
-    "mdcalc": "dist/cli.js"
+    "markdown-calc": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -24,7 +24,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node --test \"test/*.test.ts\"",
-    "mdcalc": "node src/cli.ts",
+    "markdown-calc": "node src/cli.ts",
     "test:compat": "node --test test/compat/libreoffice.compat.ts",
     "coverage": "node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-exclude='src/cli.ts' --test-coverage-lines=90 \"test/*.test.ts\""
   },
@@ -43,7 +43,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/mdcalc.git",
+    "url": "https://github.com/markdown-calc/markdown-calc.git",
     "directory": "packages/core"
   }
 }

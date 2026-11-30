@@ -1,6 +1,6 @@
 ---
 title: Dates and times
-mdcalc:
+markdown-calc:
   today: 2026-11-30
 ---
 
@@ -8,7 +8,7 @@ mdcalc:
 
 Dates and times are read from cells, combined with ordinary arithmetic and written back in the
 style of the table. The `locale` attribute decides how dates, times and numbers look; without it
-mdcalc uses ISO dates (`2026-11-30`) and 24-hour times. The front matter above fixes
+markdown-calc uses ISO dates (`2026-11-30`) and 24-hour times. The front matter above fixes
 `TODAY()` to 30 November 2026, so the file stays the same from day to day.
 
 ## Project schedule (ISO dates)

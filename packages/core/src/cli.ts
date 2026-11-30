@@ -3,12 +3,12 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { processMarkdown, type DecimalSep } from './index.ts';
 
-const HELP = `mdcalc: spreadsheet formulas and Mermaid charts for Markdown tables
+const HELP = `markdown-calc: spreadsheet formulas and Mermaid charts for Markdown tables
 
 Usage:
-  mdcalc [options] [file ...]        Recalculate and print to stdout (stdin if no file or "-")
-  mdcalc --write file.md ...         Recalculate files in place
-  mdcalc --check file.md ...         Exit 1 if a file is not up to date or has formula errors
+  markdown-calc [options] [file ...]        Recalculate and print to stdout (stdin if no file or "-")
+  markdown-calc --write file.md ...         Recalculate files in place
+  markdown-calc --check file.md ...         Exit 1 if a file is not up to date or has formula errors
 
 Options:
   -w, --write            Write results back to the files
@@ -88,7 +88,7 @@ function main(): number {
     const hasErrors = res.diagnostics.some((d) => d.severity === 'error');
     if (values.check) {
       if (res.changed) {
-        process.stderr.write(`${name}: not up to date (run mdcalc --write)\n`);
+        process.stderr.write(`${name}: not up to date (run markdown-calc --write)\n`);
         exit = Math.max(exit, 1);
       }
       if (hasErrors) exit = Math.max(exit, 1);

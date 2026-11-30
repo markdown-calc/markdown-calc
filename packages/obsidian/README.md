@@ -1,4 +1,4 @@
-# mdcalc for Obsidian
+# markdown-calc for Obsidian
 
 Spreadsheet formulas and charts for plain Markdown tables. Formulas go in an HTML comment below
 the table; the plugin writes the results into the note, so it reads correctly everywhere, also

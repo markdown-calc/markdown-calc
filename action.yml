@@ -1,6 +1,6 @@
-name: mdcalc check
-description: Check that spreadsheet formulas and charts in Markdown files are up to date (mdcalc --check)
-author: mdcalc
+name: markdown-calc check
+description: Check that spreadsheet formulas and charts in Markdown files are up to date (markdown-calc --check)
+author: markdown-calc
 branding:
   icon: grid
   color: blue
@@ -26,10 +26,10 @@ runs:
     - uses: actions/setup-node@v5
       with:
         node-version: 24
-    - name: Problem matcher for mdcalc diagnostics
+    - name: Problem matcher for markdown-calc diagnostics
       shell: bash
-      run: echo "::add-matcher::${{ github.action_path }}/.github/mdcalc-problem-matcher.json"
-    - name: mdcalc
+      run: echo "::add-matcher::${{ github.action_path }}/.github/markdown-calc-problem-matcher.json"
+    - name: markdown-calc
       shell: bash
       env:
         INPUT_FILES: ${{ inputs.files }}

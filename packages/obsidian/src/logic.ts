@@ -8,9 +8,9 @@ import {
   type DecimalSep,
   type Result,
   type TextEdit,
-} from 'mdcalc';
+} from 'markdown-calc';
 
-export interface MdcalcSettings {
+export interface MarkdownCalcSettings {
   /** "pause": recalculate after a pause in typing; "command": only on the command. */
   recalculate: 'pause' | 'command';
   /** Pause in milliseconds before an automatic recalculation. */
@@ -22,7 +22,7 @@ export interface MdcalcSettings {
   grid: boolean;
 }
 
-export const DEFAULT_SETTINGS: MdcalcSettings = {
+export const DEFAULT_SETTINGS: MarkdownCalcSettings = {
   recalculate: 'pause',
   delay: 1500,
   locale: '',
@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS: MdcalcSettings = {
   grid: true,
 };
 
-export function analyze(text: string, settings: MdcalcSettings): Result {
+export function analyze(text: string, settings: MarkdownCalcSettings): Result {
   return processMarkdown(text, {
     decimal: settings.decimal,
     ...(settings.locale.trim() ? { locale: settings.locale.trim() } : {}),
@@ -40,7 +40,7 @@ export function analyze(text: string, settings: MdcalcSettings): Result {
 }
 
 /** The edit that recalculates a note, or null if it is up to date. */
-export function recalculation(text: string, settings: MdcalcSettings): { edit: TextEdit | null; result: Result } {
+export function recalculation(text: string, settings: MarkdownCalcSettings): { edit: TextEdit | null; result: Result } {
   const result = analyze(text, settings);
   return { edit: minimalEdit(text, result.output), result };
 }
@@ -64,8 +64,8 @@ export function isEditingFormula(text: string, line: number): boolean {
 
 export function summary(result: Result): string {
   const errors = result.diagnostics.filter((d) => d.severity === 'error').length;
-  if (errors) return `mdcalc: ${errors} error${errors > 1 ? 's' : ''}`;
-  return result.changed ? 'mdcalc: out of date' : 'mdcalc: up to date';
+  if (errors) return `markdown-calc: ${errors} error${errors > 1 ? 's' : ''}`;
+  return result.changed ? 'markdown-calc: out of date' : 'markdown-calc: up to date';
 }
 
 /** Grid labels for a rendered table: column letters, and the spreadsheet row number of each row. */

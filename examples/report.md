@@ -1,6 +1,6 @@
 # Monthly report, November 2026
 
-An example mdcalc report. Run `npx mdcalc --write examples/report.md` (during development
+An example markdown-calc report. Run `npx markdown-calc --write examples/report.md` (during development
 `node packages/core/src/cli.ts --write examples/report.md`) to update the tables and charts.
 
 ## Sales

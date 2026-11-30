@@ -1,8 +1,8 @@
 {
-  "name": "mdcalc-obsidian",
+  "name": "markdown-calc-obsidian",
   "private": true,
   "type": "module",
-  "description": "Obsidian plugin for mdcalc: spreadsheet formulas and charts in Markdown tables",
+  "description": "Obsidian plugin for markdown-calc: spreadsheet formulas and charts in Markdown tables",
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/specs/tsconfig.json --noEmit",
@@ -17,7 +17,7 @@
     "@wdio/local-runner": "^10.2.0",
     "@wdio/mocha-framework": "^10.2.0",
     "esbuild": "^0.28.2",
-    "mdcalc": "*",
+    "markdown-calc": "*",
     "mocha": "^12.0.3",
     "obsidian": "1.14.4",
     "typescript": "^7.0.2",

@@ -1,16 +1,16 @@
-# remark-mdcalc
+# remark-markdown-calc
 
 [remark](https://github.com/remarkjs/remark) (unified) plugin for
-[mdcalc](../../README.md): spreadsheet formulas and charts in plain Markdown tables. For
+[markdown-calc](../../README.md): spreadsheet formulas and charts in plain Markdown tables. For
 Docusaurus, Astro, Next.js/MDX and other unified pipelines.
 
 ```js
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
-import remarkMdcalc from 'remark-mdcalc';
+import remarkMarkdownCalc from 'remark-markdown-calc';
 
-unified().use(remarkParse).use(remarkGfm).use(remarkMdcalc, { mode: 'recalculate' }); // …
+unified().use(remarkParse).use(remarkGfm).use(remarkMarkdownCalc, { mode: 'recalculate' }); // …
 ```
 
 | Option | Default | |

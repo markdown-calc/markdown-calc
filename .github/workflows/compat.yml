@@ -1,6 +1,6 @@
 name: OpenFormula compatibility
 
-# Evaluates packages/core/test/compat/cases.txt in mdcalc and in LibreOffice Calc.
+# Evaluates packages/core/test/compat/cases.txt in markdown-calc and in LibreOffice Calc.
 on:
   push:
     branches: [main]

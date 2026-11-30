@@ -98,8 +98,8 @@ jobs:
       - run: npm run package -w packages/vscode
       - uses: actions/upload-artifact@v4
         with:
-          name: mdcalc-vscode-vsix
-          path: packages/vscode/mdcalc-vscode.vsix
+          name: markdown-calc-vscode-vsix
+          path: packages/vscode/markdown-calc-vscode.vsix
           if-no-files-found: error
 
   action:
@@ -120,5 +120,5 @@ jobs:
       - name: Expect the failure
         if: steps.errors.outcome != 'failure'
         run: |
-          echo "mdcalc check should have failed on examples/08-errors.md"
+          echo "markdown-calc check should have failed on examples/08-errors.md"
           exit 1

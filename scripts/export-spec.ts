@@ -63,7 +63,7 @@ const compat = readFileSync(new URL('packages/core/test/compat/cases.txt', root)
   });
 
 const suite = {
-  specification: 'mdcalc',
+  specification: 'markdown-calc',
   version,
   examples,
   compatibility: {

@@ -1,15 +1,15 @@
 {
-  "name": "mdcalc-vscode",
-  "displayName": "mdcalc: Markdown Table Formulas",
+  "name": "markdown-calc-vscode",
+  "displayName": "markdown-calc: Markdown Table Formulas",
   "description": "Spreadsheet formulas and Mermaid charts for plain Markdown tables. Recalculates on save, shows formulas on hover and reports formula errors.",
   "version": "0.1.0",
-  "publisher": "mdcalc",
+  "publisher": "markdown-calc",
   "license": "MIT",
   "private": true,
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/OWNER/mdcalc.git",
+    "url": "https://github.com/markdown-calc/markdown-calc.git",
     "directory": "packages/vscode"
   },
   "engines": {
@@ -33,44 +33,44 @@
   "contributes": {
     "commands": [
       {
-        "command": "mdcalc.recalculate",
+        "command": "markdown-calc.recalculate",
         "title": "Recalculate Tables and Charts",
-        "category": "mdcalc"
+        "category": "markdown-calc"
       },
       {
-        "command": "mdcalc.toggleGrid",
+        "command": "markdown-calc.toggleGrid",
         "title": "Toggle Formula Grid",
-        "category": "mdcalc"
+        "category": "markdown-calc"
       }
     ],
     "menus": {
       "commandPalette": [
         {
-          "command": "mdcalc.recalculate",
+          "command": "markdown-calc.recalculate",
           "when": "editorLangId == markdown"
         },
         {
-          "command": "mdcalc.toggleGrid",
+          "command": "markdown-calc.toggleGrid",
           "when": "editorLangId == markdown"
         }
       ],
       "editor/context": [
         {
-          "command": "mdcalc.recalculate",
+          "command": "markdown-calc.recalculate",
           "when": "editorLangId == markdown",
           "group": "1_modification"
         }
       ]
     },
     "configuration": {
-      "title": "mdcalc",
+      "title": "markdown-calc",
       "properties": {
-        "mdcalc.recalculateOnSave": {
+        "markdown-calc.recalculateOnSave": {
           "type": "boolean",
           "default": true,
           "description": "Recalculate formulas and regenerate charts when a Markdown file is saved."
         },
-        "mdcalc.decimal": {
+        "markdown-calc.decimal": {
           "type": "string",
           "enum": [
             ".",
@@ -79,27 +79,27 @@
           "default": ".",
           "description": "Decimal separator for tables whose decimal separator is not set (calc block `decimal=` or front matter) and cannot be detected from the numbers."
         },
-        "mdcalc.locale": {
+        "markdown-calc.locale": {
           "type": "string",
           "default": "",
-          "markdownDescription": "Locale for number and date formats when a table or document does not set one (`locale=` in the calc block or `mdcalc: { locale: … }` in front matter), for example `fi-FI`, `en-US`, `de-DE`. Empty: ISO dates (`2026-11-30`) and the decimal separator detected from the table."
+          "markdownDescription": "Locale for number and date formats when a table or document does not set one (`locale=` in the calc block or `markdown-calc: { locale: … }` in front matter), for example `fi-FI`, `en-US`, `de-DE`. Empty: ISO dates (`2026-11-30`) and the decimal separator detected from the table."
         },
-        "mdcalc.today": {
+        "markdown-calc.today": {
           "type": "string",
           "default": "",
           "markdownDescription": "Value of `TODAY()` and `NOW()` when the document does not set `today`: an ISO date such as `2026-11-30`, or `now` for the system clock (the file then changes from day to day). Empty: `TODAY()` is an error unless the document fixes the date."
         },
-        "mdcalc.diagnostics": {
+        "markdown-calc.diagnostics": {
           "type": "boolean",
           "default": true,
           "description": "Show formula errors in the Problems panel while editing."
         },
-        "mdcalc.codeLens": {
+        "markdown-calc.codeLens": {
           "type": "boolean",
           "default": true,
           "description": "Show a Recalculate action above calc blocks and chart directives."
         },
-        "mdcalc.grid": {
+        "markdown-calc.grid": {
           "type": "boolean",
           "default": true,
           "description": "Show spreadsheet row numbers to the left of and column letters (A, B, C, …) above tables that have a calc block. Letters use the blank line above the table, or the delimiter row if there is none."
@@ -112,7 +112,7 @@
     "watch": "node build.mjs --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node build.mjs && node --conditions=source --test \"test/*.test.ts\"",
-    "package": "npm run build && vsce package --no-dependencies --out mdcalc-vscode.vsix",
+    "package": "npm run build && vsce package --no-dependencies --out markdown-calc-vscode.vsix",
     "test:vscode": "node build.mjs --tests && node test/integration/run.mjs"
   },
   "devDependencies": {
@@ -121,7 +121,7 @@
     "@vscode/test-electron": "^3.1.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
-    "mdcalc": "*",
+    "markdown-calc": "*",
     "ovsx": "^1.4.0",
     "typescript": "^7.0.2"
   }

@@ -15,21 +15,21 @@ async function noteText(path: string): Promise<string> {
   }, path);
 }
 
-describe('mdcalc plugin', function () {
+describe('markdown-calc plugin', function () {
   beforeEach(async function () {
     await browser.reloadObsidian({ vault: './test/vaults/simple' });
   });
 
   it('is enabled', async function () {
     const enabled = await browser.executeObsidian(({ app }) =>
-      (app as unknown as { plugins: { enabledPlugins: Set<string> } }).plugins.enabledPlugins.has('mdcalc'),
+      (app as unknown as { plugins: { enabledPlugins: Set<string> } }).plugins.enabledPlugins.has('markdown-calc'),
     );
     expect(enabled).toBe(true);
   });
 
   it('recalculates a note with the command', async function () {
     await openNote('report.md');
-    await browser.executeObsidianCommand('mdcalc:recalculate');
+    await browser.executeObsidianCommand('markdown-calc:recalculate');
     const text = await noteText('report.md');
     expect(text).toContain('| Coffee | 3 | 4.50 | 13.50 |');
     expect(text).toContain('| **Sum** | | | 19.50 |');
@@ -49,8 +49,8 @@ describe('mdcalc plugin', function () {
 
   it('shows formula errors in the status bar', async function () {
     await openNote('errors.md');
-    await browser.executeObsidianCommand('mdcalc:recalculate');
-    await expect(browser.$('.status-bar')).toHaveText(expect.stringContaining('mdcalc: 1 error'));
+    await browser.executeObsidianCommand('markdown-calc:recalculate');
+    await expect(browser.$('.status-bar')).toHaveText(expect.stringContaining('markdown-calc: 1 error'));
   });
 
   it('adds the formula grid to tables with a calc block in the reading view', async function () {
@@ -59,15 +59,15 @@ describe('mdcalc plugin', function () {
       const leaf = app.workspace.getLeaf(false);
       await leaf.setViewState({ type: 'markdown', state: { file: 'report.md', mode: 'preview' } });
     });
-    const letters = browser.$('.markdown-reading-view table.mdcalc-grid .mdcalc-grid-letters');
+    const letters = browser.$('.markdown-reading-view table.markdown-calc-grid .markdown-calc-grid-letters');
     await expect(letters).toExist();
     await expect(letters).toHaveText(expect.stringContaining('A'));
     const labels = await browser
-      .$$('.markdown-reading-view table.mdcalc-grid .mdcalc-grid-row')
+      .$$('.markdown-reading-view table.markdown-calc-grid .markdown-calc-grid-row')
       .map((el) => el.getText());
     expect(labels).toEqual(['1', '2', '3', '4']);
-    // MDCALC_SCREENSHOT=/path/file.png saves a screenshot for a visual check.
-    if (process.env.MDCALC_SCREENSHOT) await browser.saveScreenshot(process.env.MDCALC_SCREENSHOT);
+    // MARKDOWN_CALC_SCREENSHOT=/path/file.png saves a screenshot for a visual check.
+    if (process.env.MARKDOWN_CALC_SCREENSHOT) await browser.saveScreenshot(process.env.MARKDOWN_CALC_SCREENSHOT);
   });
 
   it('adds the formula grid to the editor in source mode', async function () {
@@ -76,14 +76,16 @@ describe('mdcalc plugin', function () {
       const leaf = app.workspace.getLeaf(false);
       await leaf.setViewState({ type: 'markdown', state: { file: 'report.md', mode: 'source', source: true } });
     });
-    const rows = () => browser.$$('.markdown-source-view .cm-content .mdcalc-grid-row');
+    const rows = () => browser.$$('.markdown-source-view .cm-content .markdown-calc-grid-row');
     await browser.waitUntil(async () => (await rows().length) > 0, { timeoutMsg: 'no grid in source mode' });
     const labels = await rows().map((el) => el.getText());
     expect(labels.map((l) => l.trim())).toEqual(['1', '', '2', '3', '4']);
-    const letters = await browser.$$('.markdown-source-view .cm-content .mdcalc-grid-column').map((el) => el.getText());
+    const letters = await browser
+      .$$('.markdown-source-view .cm-content .markdown-calc-grid-column')
+      .map((el) => el.getText());
     expect(letters).toEqual(['A', 'B', 'C', 'D']);
-    if (process.env.MDCALC_SCREENSHOT) {
-      await browser.saveScreenshot(process.env.MDCALC_SCREENSHOT.replace(/\.png$/, '-source.png'));
+    if (process.env.MARKDOWN_CALC_SCREENSHOT) {
+      await browser.saveScreenshot(process.env.MARKDOWN_CALC_SCREENSHOT.replace(/\.png$/, '-source.png'));
     }
   });
 });

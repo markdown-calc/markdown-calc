@@ -1,6 +1,6 @@
-# Contributing to mdcalc
+# Contributing to markdown-calc
 
-Thank you for helping! mdcalc is both a **format** (described in [SPEC.md](SPEC.md)) and its
+Thank you for helping! markdown-calc is both a **format** (described in [SPEC.md](SPEC.md)) and its
 reference implementation. Changes to either are welcome; this guide explains how to make them so
 that they can be reviewed and merged quickly.
 
@@ -20,13 +20,13 @@ npm run check        # everything CI checks: lint, format, typecheck, tests, doc
 |---|---|
 | `npm test` | Unit tests, every example in SPEC.md, the example documents, extension tests |
 | `npm run lint` | Biome (TypeScript, JSON) and markdownlint (documentation) |
-| `npm run format` | Formats code with Biome (Markdown tables are formatted by mdcalc itself) |
+| `npm run format` | Formats code with Biome (Markdown tables are formatted by markdown-calc itself) |
 | `npm run typecheck` | TypeScript type checking |
 | `npm run coverage` | Core test coverage (minimum 90 % of lines) |
 | `npm run docs:generate` | Writes the generated parts of SPEC.md and README.md (function tables) |
 | `npm run site` | Builds the GitHub Pages site into `site/` |
-| `npm run check:docs` | Checks the generated parts and runs `mdcalc --check` on README, SPEC and the examples |
-| `npm run test:compat` | Evaluates about 120 formulas in mdcalc and LibreOffice Calc (needs `soffice`) |
+| `npm run check:docs` | Checks the generated parts and runs `markdown-calc --check` on README, SPEC and the examples |
+| `npm run test:compat` | Evaluates about 120 formulas in markdown-calc and LibreOffice Calc (needs `soffice`) |
 | `npm run test:vscode -w packages/vscode` | Runs the extension in a real VS Code (`VSCODE_VERSION=1.90.0`, `stable` or `insiders`) |
 | `npm run test:obsidian -w packages/obsidian` | Runs the plugin in real Obsidian versions (`OBSIDIAN_VERSIONS=earliest/earliest,latest/latest`) |
 | `node packages/core/src/cli.ts file.md` | Runs the CLI from source |
@@ -37,7 +37,7 @@ TypeScript runs natively in Node.js; there is no build step for development.
 
 ```text
 SPEC.md                  the format; its examples are the conformance tests
-packages/core/           library and CLI ("mdcalc" on npm), no runtime dependencies
+packages/core/           library and CLI ("markdown-calc" on npm), no runtime dependencies
   src/functions.ts       function registry (names and documentation)
   src/formula.ts         formula lexer and parser
   src/calc.ts            evaluation of calc blocks, functions, writing results
@@ -83,7 +83,7 @@ first and Excel second. Open a *Function request* issue first if the function is
    LibreOffice; CI runs it otherwise. A deliberate difference from LibreOffice needs a
    `formula || odf-formula` line and an explanation in SPEC.md section 10.1.
 
-Functions that exist only in mdcalc use the namespace `MDCALC.NAME`. New short aliases are not
+Functions that exist only in markdown-calc use the namespace `MARKDOWNCALC.NAME`. New short aliases are not
 added.
 
 ### Changing the format

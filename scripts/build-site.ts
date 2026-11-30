@@ -17,7 +17,7 @@ import { CATEGORY_TITLES, FUNCTION_DOCS, type FunctionCategory } from '../packag
 
 const root = new URL('../', import.meta.url);
 const out = new URL('site/', root);
-const repo = 'https://github.com/OWNER/mdcalc';
+const repo = 'https://github.com/markdown-calc/markdown-calc';
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -78,7 +78,7 @@ function page(title: string, body: string, base: string): string {
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="${base}">mdcalc</a>
+  <a class="brand" href="${base}">markdown-calc</a>
   <a href="${base}playground/">Playground</a>
   <a href="${base}spec/">Specification</a>
   <a href="${base}functions/">Functions</a>
@@ -104,10 +104,10 @@ B4 = SUM(B:B)
 D4 = SUM(D:D)
 -->`;
   return page(
-    'mdcalc: spreadsheet formulas for Markdown tables',
+    'markdown-calc: spreadsheet formulas for Markdown tables',
     `<section class="hero">
 <h1>Spreadsheet formulas for plain Markdown tables</h1>
-<p>Write formulas in a comment below a table. mdcalc writes the results into the table and draws
+<p>Write formulas in a comment below a table. markdown-calc writes the results into the table and draws
 charts with Mermaid, so the file shows the right numbers on GitHub, in Pandoc, Obsidian, VS Code
 and everywhere else.</p>
 </section>
@@ -119,8 +119,8 @@ and everywhere else.</p>
   <a class="card" href="${repo}"><strong>Use it</strong>CLI, VS Code, Obsidian, a language server for other editors, markdown-it and remark plugins.</a>
 </div>
 <h2>Install</h2>
-<pre><code>npx mdcalc --write report.md      # recalculate
-npx mdcalc --check docs/*.md      # in CI</code></pre>`,
+<pre><code>npx markdown-calc --write report.md      # recalculate
+npx markdown-calc --check docs/*.md      # in CI</code></pre>`,
     './',
   );
 }
@@ -138,7 +138,7 @@ function functions(): string {
     return `<h2 id="${c}">${CATEGORY_TITLES[c]}</h2>\n<table><thead><tr><th>Function</th><th>Result</th></tr></thead><tbody>\n${rows}\n</tbody></table>`;
   });
   return page(
-    'mdcalc functions',
+    'markdown-calc functions',
     `<h1>Functions</h1>
 <p>Function names, arguments and defaults follow OpenFormula (OpenDocument 1.3 part 4), the formula
 language of LibreOffice Calc, and Excel. Functions marked <span class="tag">Excel</span> are not in
@@ -153,7 +153,7 @@ function spec(): string {
   const text = readFileSync(new URL('SPEC.md', root), 'utf8')
     // Links to repository files point to GitHub.
     .replace(/\]\((?!https?:|#)([^)]+)\)/g, `](${repo}/blob/main/$1)`);
-  return page('mdcalc specification', markdown.parse(text) as string, '../');
+  return page('markdown-calc specification', markdown.parse(text) as string, '../');
 }
 
 const playground = new URL('packages/playground/dist/', root);

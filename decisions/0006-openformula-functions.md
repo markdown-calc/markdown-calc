@@ -18,4 +18,4 @@ Functions defined in OpenFormula (ODF 1.3 part 4) keep their names, arguments, d
 
 ## Consequences
 
-Formulas behave as in LibreOffice and Excel. Functions that exist only in mdcalc go into an own namespace (`MDCALC.NAME`); `AVG` and `MEAN` are legacy aliases.
+Formulas behave as in LibreOffice and Excel. Functions that exist only in markdown-calc go into an own namespace (`MARKDOWNCALC.NAME`); `AVG` and `MEAN` are legacy aliases.

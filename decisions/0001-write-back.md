@@ -18,4 +18,4 @@ A processor (CLI, editor extension) computes every formula and writes the result
 
 ## Consequences
 
-Documents render correctly everywhere. Processing must be idempotent (a second run changes nothing), and `mdcalc --check` can verify in CI that documents are up to date. Functions whose value changes over time (`TODAY()`) need special care (ADR 0010).
+Documents render correctly everywhere. Processing must be idempotent (a second run changes nothing), and `markdown-calc --check` can verify in CI that documents are up to date. Functions whose value changes over time (`TODAY()`) need special care (ADR 0010).

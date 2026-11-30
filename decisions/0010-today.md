@@ -5,7 +5,7 @@
 
 ## Context
 
-With write-back (ADR 0001), a formula using the system date would change the file every day, and `mdcalc --check` would fail in CI.
+With write-back (ADR 0001), a formula using the system date would change the file every day, and `markdown-calc --check` would fail in CI.
 
 ## Decision
 

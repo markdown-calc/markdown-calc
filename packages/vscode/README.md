@@ -1,8 +1,8 @@
-# mdcalc for VS Code
+# markdown-calc for VS Code
 
 Spreadsheet formulas and Mermaid charts for plain Markdown tables.
 
-Write formulas in an HTML comment below a table. When you save, mdcalc computes the results
+Write formulas in an HTML comment below a table. When you save, markdown-calc computes the results
 and writes them into the table, so the file stays ordinary Markdown that shows the right
 numbers on GitHub, GitLab, in Pandoc, Obsidian, and anywhere else.
 
@@ -23,7 +23,7 @@ D4 = SUM(D:D)
 
 ## Features
 
-- **Recalculate on save** (or run **mdcalc: Recalculate Tables and Charts** from the command
+- **Recalculate on save** (or run **markdown-calc: Recalculate Tables and Charts** from the command
   palette or the editor context menu).
 - **Formula grid**: tables with a calc block show spreadsheet row numbers on the left and
   column letters (A, B, C, …) above, so you can see at a glance that the bun's total is `D3`.
@@ -54,13 +54,13 @@ D4 = SUM(D:D)
 
 | Setting | Default | |
 |---|---|---|
-| `mdcalc.recalculateOnSave` | `true` | Recalculate when saving. Auto-save after a delay is skipped so the file is not rewritten while you type. |
-| `mdcalc.decimal` | `"."` | Decimal separator when a table does not set it (`decimal=,` in the calc block or `mdcalc: { decimal: "," }` in front matter) and its numbers do not reveal it. |
-| `mdcalc.locale` | `""` | Locale for number and date formats (`fi-FI`, `en-US`, …) when a table or document does not set one. Empty: ISO dates and the decimal separator detected from the table. |
-| `mdcalc.today` | `""` | Value of `TODAY()` and `NOW()` when the document does not set `today`: an ISO date, or `now` for the system clock (the file then changes from day to day). |
-| `mdcalc.diagnostics` | `true` | Show formula errors in the Problems panel. |
-| `mdcalc.codeLens` | `true` | Show the code lens above calc blocks and charts. |
-| `mdcalc.grid` | `true` | Show the formula grid (row numbers and column letters). **mdcalc: Toggle Formula Grid** switches it on and off. |
+| `markdown-calc.recalculateOnSave` | `true` | Recalculate when saving. Auto-save after a delay is skipped so the file is not rewritten while you type. |
+| `markdown-calc.decimal` | `"."` | Decimal separator when a table does not set it (`decimal=,` in the calc block or `markdown-calc: { decimal: "," }` in front matter) and its numbers do not reveal it. |
+| `markdown-calc.locale` | `""` | Locale for number and date formats (`fi-FI`, `en-US`, …) when a table or document does not set one. Empty: ISO dates and the decimal separator detected from the table. |
+| `markdown-calc.today` | `""` | Value of `TODAY()` and `NOW()` when the document does not set `today`: an ISO date, or `now` for the system clock (the file then changes from day to day). |
+| `markdown-calc.diagnostics` | `true` | Show formula errors in the Problems panel. |
+| `markdown-calc.codeLens` | `true` | Show the code lens above calc blocks and charts. |
+| `markdown-calc.grid` | `true` | Show the formula grid (row numbers and column letters). **markdown-calc: Toggle Formula Grid** switches it on and off. |
 
 ## Syntax
 
@@ -68,6 +68,6 @@ Column formulas (`D = B * C`), header names (`[Total] = [Qty] * [Price]`), cell 
 (`D5 = SUM(D2:D4)`), data-row ranges (`B:B`), this-row ranges (`SUM(B@:E@)`), conditional
 sums (`SUMIF`, `COUNTIFS`, …), dates and times (`End - Start`, `:: dddd d.m.yyyy`,
 `NETWORKDAYS`), number formats (`:: 0,0 %`) and charts are described in the
-[specification](https://github.com/OWNER/mdcalc/blob/main/SPEC.md).
+[specification](https://github.com/markdown-calc/markdown-calc/blob/main/SPEC.md).
 
-The same engine is available as a CLI for CI and pre-commit hooks: `npx mdcalc --check *.md`.
+The same engine is available as a CLI for CI and pre-commit hooks: `npx markdown-calc --check *.md`.

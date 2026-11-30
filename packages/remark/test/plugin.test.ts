@@ -4,12 +4,12 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
-import remarkMdcalc from '../src/index.ts';
+import remarkMarkdownCalc from '../src/index.ts';
 
 const SOURCE = '| a | b |\n|---|---|\n| 2 | |\n<!-- calc: B = A * 3 -->\n';
 
 const pipeline = (options = {}) =>
-  unified().use(remarkParse).use(remarkGfm).use(remarkMdcalc, options).use(remarkStringify);
+  unified().use(remarkParse).use(remarkGfm).use(remarkMarkdownCalc, options).use(remarkStringify);
 
 test('recalculates before the rest of the pipeline', async () => {
   const file = await pipeline().process(SOURCE);
@@ -28,7 +28,7 @@ test('formula errors become file messages, or fail the build', async () => {
   const file = await pipeline().process(bad);
   assert.deepEqual(
     file.messages.map((m) => [m.reason, m.line]),
-    [['mdcalc: B2: #DIV/0!', 3]],
+    [['markdown-calc: B2: #DIV/0!', 3]],
   );
   await assert.rejects(pipeline({ failOnError: true }).process(bad), /formula errors|#DIV\/0!/);
 });

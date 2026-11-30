@@ -1,8 +1,8 @@
--- Neovim end-to-end test for mdcalc-language-server.
--- Run: MDCALC_SERVER=/path/to/dist/server.js nvim --headless -u NONE -l test.lua <fixture.md>
+-- Neovim end-to-end test for markdown-calc-language-server.
+-- Run: MARKDOWN_CALC_SERVER=/path/to/dist/server.js nvim --headless -u NONE -l test.lua <fixture.md>
 -- Exits with status 0 when every check passes.
 
-local server = os.getenv('MDCALC_SERVER') or error('MDCALC_SERVER is not set')
+local server = os.getenv('MARKDOWN_CALC_SERVER') or error('MARKDOWN_CALC_SERVER is not set')
 local fixture = arg[1] or error('usage: nvim --headless -u NONE -l test.lua <fixture.md>')
 local failures = 0
 
@@ -26,14 +26,14 @@ vim.cmd('edit ' .. vim.fn.fnameescape(path))
 local buf = vim.api.nvim_get_current_buf()
 
 local client_id = vim.lsp.start({
-  name = 'mdcalc',
+  name = 'markdown-calc',
   cmd = { 'node', server, '--stdio' },
   root_dir = vim.fn.fnamemodify(path, ':h'),
   init_options = { decimal = '.' },
 })
 check('server starts', client_id ~= nil)
 check('client attaches', wait(10000, function()
-  return #vim.lsp.get_clients({ bufnr = buf, name = 'mdcalc' }) > 0
+  return #vim.lsp.get_clients({ bufnr = buf, name = 'markdown-calc' }) > 0
 end))
 check('client initializes', wait(10000, function()
   local c = vim.lsp.get_client_by_id(client_id)
@@ -42,7 +42,7 @@ end))
 -- server_info is exposed from Neovim 0.11.
 local client = vim.lsp.get_client_by_id(client_id)
 if vim.fn.has('nvim-0.11') == 1 then
-  check('server info', client and client.server_info and client.server_info.name == 'mdcalc-language-server')
+  check('server info', client and client.server_info and client.server_info.name == 'markdown-calc-language-server')
 end
 
 -- Diagnostics: D4 divides by zero.

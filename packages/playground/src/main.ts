@@ -1,10 +1,10 @@
-import { processMarkdown, type Diagnostic } from 'mdcalc';
+import { processMarkdown, type Diagnostic } from 'markdown-calc';
 import examples from 'virtual:examples';
 import { renderPreview } from './preview.ts';
 import { decodeState, encodeState, type PlaygroundState } from './share.ts';
 
 /** Shown on first visit: the results are empty, so the recalculation is visible at once. */
-const WELCOME = `# Welcome to mdcalc
+const WELCOME = `# Welcome to markdown-calc
 
 Formulas live in the comment below the table. Change a quantity or a price and watch the
 **Output** and the **Preview**.

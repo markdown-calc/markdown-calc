@@ -25,7 +25,7 @@ Change a number and run:
 node packages/core/src/cli.ts --write examples/01-basics.md
 ```
 
-In VS Code the same happens on save when the mdcalc extension is installed.
+In VS Code the same happens on save when the markdown-calc extension is installed.
 
 `npm test` checks that every example is up to date and free of errors (except the deliberate
 ones in `08-errors.md`).

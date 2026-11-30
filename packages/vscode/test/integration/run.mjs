@@ -8,7 +8,7 @@ import { runTests } from '@vscode/test-electron';
 
 const root = resolve(fileURLToPath(import.meta.url), '../../..');
 const version = process.env.VSCODE_VERSION || 'stable';
-const workspace = mkdtempSync(join(tmpdir(), 'mdcalc-vscode-'));
+const workspace = mkdtempSync(join(tmpdir(), 'markdown-calc-vscode-'));
 // A short user data directory keeps VS Code's IPC socket path under the macOS limit (103 chars).
 const userData = mkdtempSync(join(tmpdir(), 'mdv-'));
 cpSync(join(root, 'test/integration/fixtures'), workspace, { recursive: true });

@@ -13,7 +13,7 @@ import {
   WidgetType,
 } from '@codemirror/view';
 import { editorLivePreviewField } from 'obsidian';
-import { analyze, type MdcalcSettings, type SourceLabel, sourceGrid } from './logic.ts';
+import { analyze, type MarkdownCalcSettings, type SourceLabel, sourceGrid } from './logic.ts';
 
 // obsidian.d.ts resolves @codemirror/state through its CommonJS types, so the field's type is
 // nominally different from the one imported here.
@@ -38,7 +38,7 @@ class LabelWidget extends WidgetType {
 
   toDOM(): HTMLElement {
     const el = document.createElement('span');
-    el.className = `mdcalc-grid-label mdcalc-grid-${this.label.kind}${this.label.summary ? ' mdcalc-grid-summary' : ''}`;
+    el.className = `markdown-calc-grid-label markdown-calc-grid-${this.label.kind}${this.label.summary ? ' markdown-calc-grid-summary' : ''}`;
     el.textContent = this.label.text;
     el.setAttribute('aria-hidden', 'true');
     return el;
@@ -49,7 +49,7 @@ class LabelWidget extends WidgetType {
   }
 }
 
-export function editorGrid(settings: () => MdcalcSettings) {
+export function editorGrid(settings: () => MarkdownCalcSettings) {
   const build = (view: EditorView): DecorationSet => {
     const builder = new RangeSetBuilder<Decoration>();
     const s = settings();

@@ -154,14 +154,14 @@ test('code action and command recalculate the document', async () => {
   })) as { kind: string }[];
   assert.deepEqual(
     actions.map((a) => a.kind),
-    ['source', 'source.fixAll.mdcalc'],
+    ['source', 'source.fixAll.markdown-calc'],
   );
-  await rpc.sendRequest('workspace/executeCommand', { command: 'mdcalc.recalculate', arguments: [URI] });
+  await rpc.sendRequest('workspace/executeCommand', { command: 'markdown-calc.recalculate', arguments: [URI] });
   assert.equal(applied.length, 1);
 });
 
 test('settings change through didChangeConfiguration', async () => {
-  await rpc.sendNotification('workspace/didChangeConfiguration', { settings: { mdcalc: { grid: false } } });
+  await rpc.sendNotification('workspace/didChangeConfiguration', { settings: { 'markdown-calc': { grid: false } } });
   const hints = (await rpc.sendRequest('textDocument/inlayHint', {
     textDocument: { uri: URI },
     range: { start: { line: 0, character: 0 }, end: { line: 20, character: 0 } },

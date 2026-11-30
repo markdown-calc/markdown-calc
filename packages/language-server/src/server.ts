@@ -1,7 +1,7 @@
 /**
- * mdcalc language server. Start with `mdcalc-language-server --stdio`.
+ * markdown-calc language server. Start with `markdown-calc-language-server --stdio`.
  *
- * Settings (initializationOptions or the "mdcalc" section of workspace/didChangeConfiguration):
+ * Settings (initializationOptions or the "markdown-calc" section of workspace/didChangeConfiguration):
  * `locale`, `today`, `decimal` ("." or ","), `grid` (inlay hints, default true).
  */
 import {
@@ -64,15 +64,15 @@ connection.onInitialize((params) => {
       inlayHintProvider: true,
       completionProvider: { triggerCharacters: ['=', '(', '[', ',', ' '] },
       definitionProvider: true,
-      codeActionProvider: { codeActionKinds: [CodeActionKind.Source, `${CodeActionKind.SourceFixAll}.mdcalc`] },
+      codeActionProvider: { codeActionKinds: [CodeActionKind.Source, `${CodeActionKind.SourceFixAll}.markdown-calc`] },
       executeCommandProvider: { commands: [RECALCULATE_COMMAND] },
     },
-    serverInfo: { name: 'mdcalc-language-server', version: '0.1.0' },
+    serverInfo: { name: 'markdown-calc-language-server', version: '0.1.0' },
   };
 });
 
 connection.onDidChangeConfiguration((change) => {
-  const value = (change.settings as { mdcalc?: unknown } | undefined)?.mdcalc;
+  const value = (change.settings as { 'markdown-calc'?: unknown } | undefined)?.['markdown-calc'];
   if (value !== undefined) settings = readSettings(value);
   for (const doc of documents.all()) publish(doc);
   connection.languages.inlayHint.refresh().catch(() => undefined);
@@ -140,7 +140,7 @@ connection.onCodeAction(({ textDocument }) => {
   if (!edit) return [];
   return [
     { title: 'Recalculate tables and charts', kind: CodeActionKind.Source, edit },
-    { title: 'Recalculate tables and charts', kind: `${CodeActionKind.SourceFixAll}.mdcalc`, edit },
+    { title: 'Recalculate tables and charts', kind: `${CodeActionKind.SourceFixAll}.markdown-calc`, edit },
   ];
 });
 

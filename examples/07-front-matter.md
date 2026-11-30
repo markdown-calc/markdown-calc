@@ -1,13 +1,13 @@
 ---
 title: Front matter settings
-mdcalc:
+markdown-calc:
   decimal: ","
   thousands: space
 ---
 
 # 7. Document defaults in front matter
 
-The `mdcalc` key in front matter sets defaults for the whole document. A table's own
+The `markdown-calc` key in front matter sets defaults for the whole document. A table's own
 attribute overrides the default.
 
 ## Defaults in use

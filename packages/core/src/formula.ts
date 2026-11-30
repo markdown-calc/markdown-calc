@@ -137,7 +137,7 @@ function lex(src: string): Tok[] {
       continue;
     }
     // Absolute references from spreadsheets ($A$1, A$1, $A1, $A): the $ signs are ignored.
-    // Namespaced function names: MDCALC.NAME (mdcalc's own), COM.MICROSOFT.NAME (ODF files).
+    // Namespaced function names: MARKDOWNCALC.NAME (markdown-calc's own), COM.MICROSOFT.NAME (ODF files).
     const dotted = /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?=\s*\()/.exec(rest);
     if (dotted) {
       toks.push({ k: 'id', v: dotted[0], pos: i });

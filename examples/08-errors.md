@@ -2,7 +2,7 @@
 
 A failed calculation writes an error code into the cell, and the tool reports it with its line
 number (stderr in the CLI, the Problems panel in VS Code). This file contains errors on
-purpose, so `mdcalc --check` exits with code 1 for it.
+purpose, so `markdown-calc --check` exits with code 1 for it.
 
 | Case               |   a | b |  Result |
 |--------------------|----:|--:|--------:|

@@ -10,11 +10,11 @@ credited to the reporter unless you prefer otherwise.
 
 ## Scope and design
 
-mdcalc evaluates formulas written in Markdown files, which may come from untrusted sources (pull
+markdown-calc evaluates formulas written in Markdown files, which may come from untrusted sources (pull
 requests, downloaded documents). The engine is designed so that formulas cannot do anything but
 compute values:
 
-* Formulas are parsed by mdcalc's own parser and evaluated by an interpreter. Nothing is passed to
+* Formulas are parsed by markdown-calc's own parser and evaluated by an interpreter. Nothing is passed to
   `eval`, `Function` or a shell.
 * Formulas can only read cells of tables in the same document. There is no access to the file
   system, the network, environment variables or other files.

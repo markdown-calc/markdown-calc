@@ -2,9 +2,9 @@
  * Editor-independent helpers for the extension. Nothing here imports `vscode`,
  * so it can be unit-tested with plain Node.
  */
-import type { FormulaCell } from 'mdcalc';
+import type { FormulaCell } from 'markdown-calc';
 
-export { minimalEdit, type TextEdit } from 'mdcalc';
+export { minimalEdit, type TextEdit } from 'markdown-calc';
 
 /**
  * Index of the table cell under `character` in a table row line, or -1 when the
@@ -41,7 +41,7 @@ export function formulaAt(
   return cells.find((c) => c.line === line && c.col === col);
 }
 
-export { cellSpans, gridFor, type ColumnLetters, type Grid, type RowLabel } from 'mdcalc';
+export { cellSpans, gridFor, type ColumnLetters, type Grid, type RowLabel } from 'markdown-calc';
 
 /** Names of other tables a formula refers to (`rates!B2`, `'Monthly hours'!C3`), in order of appearance. */
 export function referencedTables(formula: string): string[] {

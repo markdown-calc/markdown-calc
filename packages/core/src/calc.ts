@@ -314,7 +314,7 @@ export interface CalcOptions {
   locale?: string;
   /** Value of TODAY()/NOW(): an ISO date or datetime, or `now` for the system clock. */
   today?: string;
-  /** Document-wide defaults from front matter (`mdcalc:` key): `decimal`, `thousands`, `locale`, `today`. */
+  /** Document-wide defaults from front matter (`markdown-calc:` key): `decimal`, `thousands`, `locale`, `today`. */
   defaults?: Record<string, string>;
   /** Decimal separator detected from all tables of the document, used when a table's own cells do not show one. */
   documentDecimal?: DecimalSep;

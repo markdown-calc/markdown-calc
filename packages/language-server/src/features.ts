@@ -2,7 +2,15 @@
  * Language features computed from a document's text, independent of the LSP connection so that
  * they can be tested directly. Positions are LSP positions (0-based line, UTF-16 character).
  */
-import { FUNCTION_DOCS, type DecimalSep, type Result, gridFor, minimalEdit, processMarkdown, splitRow } from 'mdcalc';
+import {
+  FUNCTION_DOCS,
+  type DecimalSep,
+  type Result,
+  gridFor,
+  minimalEdit,
+  processMarkdown,
+  splitRow,
+} from 'markdown-calc';
 import {
   type CodeLens,
   CompletionItemKind,
@@ -28,7 +36,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = { locale: '', today: '', decimal: '.', grid: true };
 
-export const RECALCULATE_COMMAND = 'mdcalc.recalculate';
+export const RECALCULATE_COMMAND = 'markdown-calc.recalculate';
 
 export function analyze(text: string, settings: Settings): Result {
   return processMarkdown(text, {
@@ -79,7 +87,7 @@ export function diagnostics(result: Result, lines: Lines): Diagnostic[] {
     return {
       range: { start: { line, character: indent }, end: { line, character: text.length } },
       severity: d.severity === 'error' ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
-      source: 'mdcalc',
+      source: 'markdown-calc',
       message: d.message,
     };
   });
@@ -117,7 +125,7 @@ export function hover(result: Result, lines: Lines, position: Position): Hover |
   return {
     contents: {
       kind: MarkupKind.Markdown,
-      value: `**mdcalc** · cell \`${cell.ref}\`\n\n\`\`\`text\n${cell.formula}\n\`\`\`\nDefined on line ${cell.formulaLine + 1}.${uses ? `\n\nUses ${uses}.` : ''}`,
+      value: `**markdown-calc** · cell \`${cell.ref}\`\n\n\`\`\`text\n${cell.formula}\n\`\`\`\nDefined on line ${cell.formulaLine + 1}.${uses ? `\n\nUses ${uses}.` : ''}`,
     },
   };
 }

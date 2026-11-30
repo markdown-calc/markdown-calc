@@ -1,12 +1,12 @@
-# mdcalc language server
+# markdown-calc language server
 
 A [Language Server Protocol](https://microsoft.github.io/language-server-protocol/) server for
-mdcalc: spreadsheet formulas and charts in plain Markdown tables. It brings mdcalc to any editor
+markdown-calc: spreadsheet formulas and charts in plain Markdown tables. It brings markdown-calc to any editor
 with an LSP client.
 
 | Feature | LSP |
 |---|---|
-| Recalculate tables and charts | Formatting (`textDocument/formatting`), code action *Recalculate tables and charts* (`source.fixAll.mdcalc`), command `mdcalc.recalculate` |
+| Recalculate tables and charts | Formatting (`textDocument/formatting`), code action *Recalculate tables and charts* (`source.fixAll.markdown-calc`), command `markdown-calc.recalculate` |
 | Formula errors | Diagnostics |
 | Formula of a computed cell, tables it reads | Hover |
 | Up to date / out of date | Code lens on calc blocks and chart directives |
@@ -17,11 +17,11 @@ with an LSP client.
 ## Installation
 
 ```sh
-npm install -g mdcalc-language-server
-mdcalc-language-server --stdio
+npm install -g markdown-calc-language-server
+markdown-calc-language-server --stdio
 ```
 
-Settings are read from `initializationOptions` and from the `mdcalc` section of
+Settings are read from `initializationOptions` and from the `markdown-calc` section of
 `workspace/didChangeConfiguration`:
 
 | Setting | Default | |
@@ -40,8 +40,8 @@ vim.api.nvim_create_autocmd('FileType', {
   pattern = 'markdown',
   callback = function()
     vim.lsp.start({
-      name = 'mdcalc',
-      cmd = { 'mdcalc-language-server', '--stdio' },
+      name = 'markdown-calc',
+      cmd = { 'markdown-calc-language-server', '--stdio' },
       root_dir = vim.fs.root(0, { '.git' }) or vim.fn.getcwd(),
       init_options = { locale = 'fi-FI' },
     })
@@ -55,7 +55,7 @@ vim.api.nvim_create_autocmd('FileType', {
 ```elisp
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
-               '((markdown-mode gfm-mode) . ("mdcalc-language-server" "--stdio"))))
+               '((markdown-mode gfm-mode) . ("markdown-calc-language-server" "--stdio"))))
 (add-hook 'markdown-mode-hook #'eglot-ensure)
 ;; Recalculate: M-x eglot-format-buffer
 ```
@@ -64,13 +64,13 @@ vim.api.nvim_create_autocmd('FileType', {
 
 ```toml
 # languages.toml
-[language-server.mdcalc]
-command = "mdcalc-language-server"
+[language-server.markdown-calc]
+command = "markdown-calc-language-server"
 args = ["--stdio"]
 
 [[language]]
 name = "markdown"
-language-servers = ["marksman", "mdcalc"]
+language-servers = ["marksman", "markdown-calc"]
 ```
 
 ### Zed
@@ -78,8 +78,8 @@ language-servers = ["marksman", "mdcalc"]
 ```json
 // settings.json
 {
-  "lsp": { "mdcalc": { "binary": { "path": "mdcalc-language-server", "arguments": ["--stdio"] } } },
-  "languages": { "Markdown": { "language_servers": ["mdcalc", "..."] } }
+  "lsp": { "markdown-calc": { "binary": { "path": "markdown-calc-language-server", "arguments": ["--stdio"] } } },
+  "languages": { "Markdown": { "language_servers": ["markdown-calc", "..."] } }
 }
 ```
 
@@ -89,9 +89,9 @@ language-servers = ["marksman", "mdcalc"]
 // LSP.sublime-settings
 {
   "clients": {
-    "mdcalc": {
+    "markdown-calc": {
       "enabled": true,
-      "command": ["mdcalc-language-server", "--stdio"],
+      "command": ["markdown-calc-language-server", "--stdio"],
       "selector": "text.html.markdown"
     }
   }
@@ -101,11 +101,11 @@ language-servers = ["marksman", "mdcalc"]
 ### JetBrains IDEs
 
 Install [LSP4IJ](https://plugins.jetbrains.com/plugin/23257-lsp4ij), add a *User-defined language
-server* with the command `mdcalc-language-server --stdio` and map it to `*.md` files.
+server* with the command `markdown-calc-language-server --stdio` and map it to `*.md` files.
 
 ### VS Code
 
-Use the [mdcalc extension](../vscode) instead; it bundles the same engine.
+Use the [markdown-calc extension](../vscode) instead; it bundles the same engine.
 
 ## Tests
 

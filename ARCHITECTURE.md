@@ -8,9 +8,9 @@ for anyone porting the format to another language. The format itself is defined 
 
 | Package | Role |
 |---|---|
-| `packages/core` (`mdcalc` on npm) | Library and CLI. No runtime dependencies; runs in Node.js and browsers. |
+| `packages/core` (`markdown-calc` on npm) | Library and CLI. No runtime dependencies; runs in Node.js and browsers. |
 | `packages/vscode` | VS Code extension; bundles the core with esbuild and uses only its public API. |
-| `packages/language-server` | LSP server (`mdcalc-language-server --stdio`) for Neovim, Emacs, Helix, Zed, Sublime Text, JetBrains IDEs. |
+| `packages/language-server` | LSP server (`markdown-calc-language-server --stdio`) for Neovim, Emacs, Helix, Zed, Sublime Text, JetBrains IDEs. |
 | `packages/pandoc` | Pandoc Lua filter that runs the CLI on the input before conversion. |
 | `packages/markdown-it`, `packages/remark` | Plugins for markdown-it and remark/unified pipelines (site generators). |
 | `packages/obsidian` | Obsidian plugin; bundles the core; recalculates with minimal editor edits. |
@@ -53,7 +53,7 @@ summary rows (`tables`).
 | `datetime.ts` | Calendar arithmetic (day numbers from 1899-12-30), parsing and formatting dates, times and durations, locale information from `Intl`. |
 | `chart.ts` | Chart directives and Mermaid output. |
 | `text.ts` | Display width, emphasis wrappers, plain text of cells. |
-| `cli.ts` | The `mdcalc` command. |
+| `cli.ts` | The `markdown-calc` command. |
 
 ## Values
 

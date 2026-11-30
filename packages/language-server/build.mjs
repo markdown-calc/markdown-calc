@@ -1,4 +1,4 @@
-// Bundles the server and the mdcalc core into dist/server.js (one file, runs with Node.js).
+// Bundles the server and the markdown-calc core into dist/server.js (one file, runs with Node.js).
 import * as esbuild from 'esbuild';
 
 await esbuild.build({

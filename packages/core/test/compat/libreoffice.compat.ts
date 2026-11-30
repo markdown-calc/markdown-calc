@@ -1,11 +1,11 @@
 /**
  * Compatibility test against LibreOffice Calc (OpenFormula).
  *
- * Every formula in cases.txt is evaluated by mdcalc and by LibreOffice, which recalculates an
+ * Every formula in cases.txt is evaluated by markdown-calc and by LibreOffice, which recalculates an
  * OpenDocument spreadsheet headlessly (`soffice --convert-to csv`). Results must agree; numbers
- * are compared to the precision mdcalc shows; logical results must be written as TRUE/FALSE too.
+ * are compared to the precision markdown-calc shows; logical results must be written as TRUE/FALSE too.
  *
- * Run with `npm run test:compat` (needs `soffice` on PATH, or MDCALC_SOFFICE=/path/to/soffice).
+ * Run with `npm run test:compat` (needs `soffice` on PATH, or MARKDOWN_CALC_SOFFICE=/path/to/soffice).
  * Skipped when LibreOffice is not installed.
  */
 import { test } from 'node:test';
@@ -16,7 +16,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { processMarkdown } from '../../src/index.ts';
 
-const SOFFICE = process.env.MDCALC_SOFFICE ?? 'soffice';
+const SOFFICE = process.env.MARKDOWN_CALC_SOFFICE ?? 'soffice';
 const A = ['4', '1', '10', 'x', '', '7'];
 const B = ['Done', 'done', 'open', 'Doing?', '', ''];
 /** Functions LibreOffice stores in the Microsoft namespace because OpenFormula lacks them. */
@@ -49,7 +49,7 @@ function readCases(): Case[] {
   return cases;
 }
 
-/** Translates an mdcalc formula to OpenFormula: [.A1] references, ; separators, TRUE(). */
+/** Translates an markdown-calc formula to OpenFormula: [.A1] references, ; separators, TRUE(). */
 export function toOpenFormula(formula: string): string {
   let out = '';
   for (let i = 0; i < formula.length; ) {
@@ -144,7 +144,7 @@ function parseCsv(text: string): string[][] {
 }
 
 function libreOffice(cases: Case[]): string[] {
-  const dir = mkdtempSync(join(tmpdir(), 'mdcalc-compat-'));
+  const dir = mkdtempSync(join(tmpdir(), 'markdown-calc-compat-'));
   try {
     writeFileSync(join(dir, 'cases.fods'), fods(cases));
     const res = spawnSync(
@@ -169,7 +169,7 @@ function libreOffice(cases: Case[]): string[] {
   }
 }
 
-function mdcalc(cases: Case[]): string[] {
+function markdownCalc(cases: Case[]): string[] {
   const md = ['| a | b | c | d |', '|---|---|---|---|'];
   cases.forEach((_, r) => {
     md.push(`| ${A[r] ?? ''} | ${B[r] ?? ''} | | |`);
@@ -177,7 +177,7 @@ function mdcalc(cases: Case[]): string[] {
   md.push('<!-- calc', ...cases.map((c, r) => `D${r + 2} = ${c.formula}`), '-->', '');
   const res = processMarkdown(md.join('\n'));
   const syntax = res.diagnostics.filter((d) => !/^D\d+: #/.test(d.message));
-  assert.deepEqual(syntax, [], 'mdcalc could not parse some formulas');
+  assert.deepEqual(syntax, [], 'markdown-calc could not parse some formulas');
   return res.output
     .split('\n')
     .slice(2, 2 + cases.length)
@@ -193,7 +193,7 @@ function asNumber(s: string): number | null {
   return t !== '' && Number.isFinite(n) ? n : null;
 }
 
-/** Equal as text, or as numbers to the precision mdcalc displays. */
+/** Equal as text, or as numbers to the precision markdown-calc displays. */
 function agree(mine: string, theirs: string): boolean {
   if (mine === theirs) return true;
   const a = asNumber(mine);
@@ -210,7 +210,7 @@ const version: [number, number] = versionMatch ? [Number(versionMatch[1]), Numbe
 const supported = (c: Case) =>
   !c.since || version[0] > c.since[0] || (version[0] === c.since[0] && version[1] >= c.since[1]);
 
-test('mdcalc agrees with LibreOffice Calc', { skip: !available && `${SOFFICE} not found` }, () => {
+test('markdown-calc agrees with LibreOffice Calc', { skip: !available && `${SOFFICE} not found` }, () => {
   const all = readCases();
   const cases = all.filter(supported);
   if (cases.length < all.length) {
@@ -218,13 +218,16 @@ test('mdcalc agrees with LibreOffice Calc', { skip: !available && `${SOFFICE} no
       `LibreOffice ${version.join('.')}: skipping ${all.length - cases.length} cases that need a newer version`,
     );
   }
-  const ours = mdcalc(cases);
+  const ours = markdownCalc(cases);
   const theirs = libreOffice(cases);
   assert.equal(theirs.length, cases.length, 'LibreOffice returned a different number of rows');
   const differences = cases
-    .map((c, i) => ({ ...c, mdcalc: ours[i]!, libreoffice: theirs[i]! }))
-    .filter((r) => !agree(r.mdcalc, r.libreoffice))
-    .map((r) => `cases.txt:${r.line}  ${r.formula}  mdcalc=${r.mdcalc}  LibreOffice=${r.libreoffice}  (odf: ${r.odf})`);
+    .map((c, i) => ({ ...c, markdownCalc: ours[i]!, libreoffice: theirs[i]! }))
+    .filter((r) => !agree(r.markdownCalc, r.libreoffice))
+    .map(
+      (r) =>
+        `cases.txt:${r.line}  ${r.formula}  markdown-calc=${r.markdownCalc}  LibreOffice=${r.libreoffice}  (odf: ${r.odf})`,
+    );
   assert.deepEqual(differences, [], `${differences.length} of ${cases.length} formulas differ`);
 });
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { processMarkdown } from 'mdcalc';
+import { processMarkdown } from 'markdown-calc';
 import { cellIndexAt, cellSpans, formulaAt, gridFor, minimalEdit, referencedTables } from '../src/logic.ts';
 
 function apply(text: string, e: ReturnType<typeof minimalEdit>): string {

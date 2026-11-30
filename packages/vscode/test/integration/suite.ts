@@ -31,7 +31,7 @@ const test = (name: string, fn: () => Promise<void>) => tests.push([name, fn]);
 test('the extension activates for Markdown', async () => {
   await open('report.md');
   const ext = await until(
-    () => vscode.extensions.all.find((e) => e.packageJSON.name === 'mdcalc-vscode'),
+    () => vscode.extensions.all.find((e) => e.packageJSON.name === 'markdown-calc-vscode'),
     'extension to be installed',
   );
   await until(() => (ext.isActive ? true : undefined), 'extension to activate');
@@ -39,8 +39,8 @@ test('the extension activates for Markdown', async () => {
 
 test('commands are registered', async () => {
   const commands = await vscode.commands.getCommands(true);
-  assert.ok(commands.includes('mdcalc.recalculate'));
-  assert.ok(commands.includes('mdcalc.toggleGrid'));
+  assert.ok(commands.includes('markdown-calc.recalculate'));
+  assert.ok(commands.includes('markdown-calc.toggleGrid'));
 });
 
 test('hover shows the formula of a computed cell', async () => {
@@ -70,7 +70,7 @@ test('code lens marks the calc block', async () => {
 
 test('recalculate command writes results into the table', async () => {
   const editor = await open('report.md');
-  await vscode.commands.executeCommand('mdcalc.recalculate');
+  await vscode.commands.executeCommand('markdown-calc.recalculate');
   const text = editor.document.getText();
   assert.match(text, /\| Coffee \| 3 \| 4\.50 \| 13\.50 \|/);
   assert.match(text, /\| \*\*Sum\*\* \| \| \| 19\.50 \|/);
@@ -89,7 +89,7 @@ test('saving recalculates (recalculateOnSave)', async () => {
 test('formula errors appear as diagnostics', async () => {
   const editor = await open('errors.md');
   const diags = await until(() => {
-    const d = vscode.languages.getDiagnostics(editor.document.uri).filter((x) => x.source === 'mdcalc');
+    const d = vscode.languages.getDiagnostics(editor.document.uri).filter((x) => x.source === 'markdown-calc');
     return d.length ? d : undefined;
   }, 'diagnostics');
   assert.equal(diags[0]!.range.start.line, 4);
@@ -97,11 +97,11 @@ test('formula errors appear as diagnostics', async () => {
 });
 
 test('toggle grid command flips the setting', async () => {
-  const config = () => vscode.workspace.getConfiguration('mdcalc');
+  const config = () => vscode.workspace.getConfiguration('markdown-calc');
   const before = config().get<boolean>('grid', true);
-  await vscode.commands.executeCommand('mdcalc.toggleGrid');
+  await vscode.commands.executeCommand('markdown-calc.toggleGrid');
   await until(() => (config().get<boolean>('grid', true) !== before ? true : undefined), 'setting change');
-  await vscode.commands.executeCommand('mdcalc.toggleGrid');
+  await vscode.commands.executeCommand('markdown-calc.toggleGrid');
 });
 
 export async function run(): Promise<void> {

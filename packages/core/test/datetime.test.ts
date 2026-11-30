@@ -309,7 +309,7 @@ test('TODAY needs a fixed date', () => {
   assert.match(res.output, /#VALUE!/);
   assert.match(res.diagnostics[0]!.message, /fixed date/);
   assert.match(processMarkdown(src, { today: '2026-11-30' }).output, /\| 2026-11-30 \|/);
-  const fm = `---\nmdcalc: { today: "2026-11-30", locale: fi-FI }\n---\n\n${src}`;
+  const fm = `---\nmarkdown-calc: { today: "2026-11-30", locale: fi-FI }\n---\n\n${src}`;
   assert.match(processMarkdown(fm).output, /\| 30\.11\.2026 \|/);
 });
 

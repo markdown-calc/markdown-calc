@@ -1,11 +1,11 @@
-# mdcalc
+# markdown-calc
 
 Spreadsheet formulas and charts for plain Markdown tables.
 
-Write formulas in an HTML comment below a table. `mdcalc` computes the results, **writes them
+Write formulas in an HTML comment below a table. `markdown-calc` computes the results, **writes them
 into the table** and generates [Mermaid](https://mermaid.js.org/) charts from the data. The
 file stays ordinary GitHub Flavored Markdown, so the report shows the right numbers on GitHub,
-GitLab, in Pandoc, Obsidian, VS Code or anywhere else, with or without mdcalc installed.
+GitLab, in Pandoc, Obsidian, VS Code or anywhere else, with or without markdown-calc installed.
 
 ```markdown
 | Product   | Qty |  Price | Total |
@@ -22,7 +22,7 @@ D4 = SUM(D:D)
 <!-- chart x=Product y=Total title="Sales" -->
 ```
 
-After `mdcalc --write report.md`:
+After `markdown-calc --write report.md`:
 
 ````markdown
 | Product   | Qty |  Price |   Total |
@@ -54,12 +54,12 @@ specification and a function directory.
 
 There are many spreadsheet plugins for Markdown tables, but each one is tied to a single
 editor (Obsidian, Joplin, Emacs, VS Code), uses its own syntax, and often shows the formula
-instead of the value anywhere else. mdcalc aims to be the shared, editor-independent part:
+instead of the value anywhere else. markdown-calc aims to be the shared, editor-independent part:
 
 * **A specification** with conformance examples: [SPEC.md](SPEC.md).
 * **A core library** (TypeScript, MIT, no runtime dependencies) that editors and site
   generators can embed.
-* **A CLI** for writing, pre-commit hooks and CI (`mdcalc --check`).
+* **A CLI** for writing, pre-commit hooks and CI (`markdown-calc --check`).
 * **Write-back:** values live in the file, so nothing depends on a renderer.
 
 ## Formulas in brief
@@ -96,7 +96,7 @@ Arguments may be separated by `,` or `;` and `$` signs are ignored, so formulas 
 from a spreadsheet. Functions follow OpenFormula, the formula standard of OpenDocument; see
 [SPEC.md §10.1](SPEC.md#101-openformula-and-libreoffice-calc).
 
-You can also type `=SUM(B2:B4)` straight into a cell; mdcalc moves the formula into the calc
+You can also type `=SUM(B2:B4)` straight into a cell; markdown-calc moves the formula into the calc
 block and writes the result in its place.
 
 Numbers such as `1 234,50 €`, `$1,234.50`, `24 %` and `5 pcs` are understood, and results keep
@@ -108,11 +108,11 @@ The decimal separator of a table is chosen in this order:
 2. front matter for the whole document,
 3. the locale (`locale=fi-FI`, see [Dates and times](#dates-and-times)),
 4. detected from the table's numbers (`4,50` → comma),
-5. the tool default (`--decimal` in the CLI, `mdcalc.decimal` in VS Code, otherwise `.`).
+5. the tool default (`--decimal` in the CLI, `markdown-calc.decimal` in VS Code, otherwise `.`).
 
 ```yaml
 ---
-mdcalc:
+markdown-calc:
   decimal: ","
   thousands: space
 ---
@@ -193,33 +193,33 @@ have a calc block. Build and install it locally:
 
 ```sh
 npm run package -w packages/vscode
-code --install-extension packages/vscode/mdcalc-vscode.vsix
+code --install-extension packages/vscode/markdown-calc-vscode.vsix
 ```
 
 ## CLI
 
 ```sh
-mdcalc report.md                 # print the recalculated file
-mdcalc --write docs/*.md         # update files in place
-mdcalc --check docs/*.md         # CI: exit 1 if out of date or a formula has errors
-mdcalc --decimal , report.md     # default decimal separator when a table doesn't show one
-mdcalc --locale fi-FI report.md  # default locale for number and date formats
-mdcalc --today 2026-11-30 a.md   # value of TODAY() and NOW() (or "now")
+markdown-calc report.md                 # print the recalculated file
+markdown-calc --write docs/*.md         # update files in place
+markdown-calc --check docs/*.md         # CI: exit 1 if out of date or a formula has errors
+markdown-calc --decimal , report.md     # default decimal separator when a table doesn't show one
+markdown-calc --locale fi-FI report.md  # default locale for number and date formats
+markdown-calc --today 2026-11-30 a.md   # value of TODAY() and NOW() (or "now")
 ```
 
 Diagnostics are printed as `file:line: error: message`.
 
 ## Site generators and reports
 
-* **markdown-it** (VitePress, Eleventy, HedgeDoc): [markdown-it-mdcalc](packages/markdown-it).
-* **remark / unified** (Docusaurus, Astro, MDX): [remark-mdcalc](packages/remark), which can also
+* **markdown-it** (VitePress, Eleventy, HedgeDoc): [markdown-it-markdown-calc](packages/markdown-it).
+* **remark / unified** (Docusaurus, Astro, MDX): [remark-markdown-calc](packages/remark), which can also
   fail a build when a document is out of date.
 * **Pandoc** (PDF, Word): the [Lua filter](packages/pandoc) recalculates during conversion, or
   recalculate first with the CLI. Charts need a Mermaid filter such as `mermaid-filter`.
 
   ```sh
-  pandoc -f gfm --lua-filter packages/pandoc/mdcalc.lua report.md -o report.pdf   # also a Quarto extension
-  mdcalc report.md | pandoc -f gfm -o report.docx
+  pandoc -f gfm --lua-filter packages/pandoc/markdown-calc.lua report.md -o report.pdf   # also a Quarto extension
+  markdown-calc report.md | pandoc -f gfm -o report.docx
   ```
 
 ## Continuous integration
@@ -231,11 +231,11 @@ pull request annotations:
 # .github/workflows/docs.yml
 on: [push, pull_request]
 jobs:
-  mdcalc:
+  markdown-calc:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: OWNER/mdcalc@v0
+      - uses: markdown-calc/markdown-calc@v0
         with:
           files: '**/*.md'    # also: locale, decimal, today, write
 ```
@@ -245,16 +245,16 @@ Or as a [pre-commit](https://pre-commit.com) hook:
 ```yaml
 # .pre-commit-config.yaml
 repos:
-  - repo: https://github.com/OWNER/mdcalc
+  - repo: https://github.com/markdown-calc/markdown-calc
     rev: v0.2.0
     hooks:
-      - id: mdcalc-check     # or mdcalc-write to recalculate on commit
+      - id: markdown-calc-check     # or markdown-calc-write to recalculate on commit
 ```
 
 ## Library
 
 ```ts
-import { processMarkdown } from 'mdcalc';
+import { processMarkdown } from 'markdown-calc';
 
 const { output, changed, diagnostics } = processMarkdown(markdown, { decimal: ',' });
 ```
@@ -263,7 +263,7 @@ const { output, changed, diagnostics } = processMarkdown(markdown, { decimal: ',
 
 ```text
 SPEC.md               specification; its examples are the conformance tests
-packages/core/        mdcalc: library + CLI (npm package "mdcalc", no runtime dependencies)
+packages/core/        markdown-calc: library + CLI (npm package "markdown-calc", no runtime dependencies)
 packages/vscode/      VS Code extension; bundles the core with esbuild
 examples/             sample reports
 ```

@@ -1,6 +1,6 @@
-# Formulas evaluated by both mdcalc and LibreOffice Calc (test/compat/libreoffice.compat.ts).
+# Formulas evaluated by both markdown-calc and LibreOffice Calc (test/compat/libreoffice.compat.ts).
 #
-# Each line is an mdcalc formula. The test writes it into cell D of row 2, 3, … of a table whose
+# Each line is an markdown-calc formula. The test writes it into cell D of row 2, 3, … of a table whose
 # columns A and B hold the data below, and the same formula, translated to OpenFormula, into an
 # OpenDocument spreadsheet that LibreOffice recalculates headlessly.
 #
@@ -8,7 +8,7 @@
 #   A:    4     1     10     x            7
 #   B:    Done  done  open   Doing?
 #
-# `formula || odf-formula` gives LibreOffice a different formula where mdcalc deliberately follows
+# `formula || odf-formula` gives LibreOffice a different formula where markdown-calc deliberately follows
 # Excel (CEILING and FLOOR with negative numbers are Excel's, i.e. LibreOffice's CEILING.XCL).
 # `formula  @since 24.8` marks a case that needs that LibreOffice version or newer; older versions
 # skip it. Lines starting with # are comments.

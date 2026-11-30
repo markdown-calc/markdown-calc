@@ -47,9 +47,9 @@ test('automatic recalculation waits while a formula is being written', () => {
 });
 
 test('status text', () => {
-  assert.equal(summary(recalculation(NOTE, DEFAULT_SETTINGS).result), 'mdcalc: out of date');
+  assert.equal(summary(recalculation(NOTE, DEFAULT_SETTINGS).result), 'markdown-calc: out of date');
   const bad = recalculation('| a |\n|---|\n| |\n<!-- calc: A2 = 1 / 0 -->\n', DEFAULT_SETTINGS).result;
-  assert.equal(summary(bad), 'mdcalc: 1 error');
+  assert.equal(summary(bad), 'markdown-calc: 1 error');
 });
 
 const GRID_NOTE = [

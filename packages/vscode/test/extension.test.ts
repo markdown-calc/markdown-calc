@@ -265,7 +265,7 @@ async function save(state: ReturnType<typeof loadExtension>, doc: FakeDocument, 
 
 test('activates and registers its contributions', () => {
   const state = loadExtension();
-  assert.ok(state.commands.has('mdcalc.recalculate'));
+  assert.ok(state.commands.has('markdown-calc.recalculate'));
   assert.ok(state.hover);
   assert.ok(state.lens);
 });
@@ -310,7 +310,7 @@ test('recalculate command edits the active editor', async () => {
       return true;
     },
   };
-  await state.commands.get('mdcalc.recalculate')!();
+  await state.commands.get('markdown-calc.recalculate')!();
   assert.ok(doc.text.startsWith(EXPECTED_TABLE));
 });
 
@@ -390,7 +390,7 @@ test('grid can be turned off and toggled', async () => {
   const off = loadExtension({ grid: false }, [doc]);
   const editor = off.visibleEditors[0] as ReturnType<typeof fakeEditor>;
   assert.equal([...editor.decorations.values()].flat().length, 0);
-  await off.commands.get('mdcalc.toggleGrid')!();
+  await off.commands.get('markdown-calc.toggleGrid')!();
   assert.deepEqual(off.settingsUpdates, [['grid', true]]);
 });
 

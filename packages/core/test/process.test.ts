@@ -118,8 +118,8 @@ C2 = COM.MICROSOFT.XLOOKUP(3, A2:A3, A2:A3)
     res.diagnostics.map((d) => [d.severity, d.message.split(':')[0]]),
     [['warning', 'AVG() is deprecated; use AVERAGE()']],
   );
-  const unknown = processMarkdown('| a |\n|---|\n| |\n<!-- calc: A2 = MDCALC.NOPE(1) -->\n');
-  assert.match(unknown.diagnostics[0]!.message, /Unknown function MDCALC\.NOPE\(\)/);
+  const unknown = processMarkdown('| a |\n|---|\n| |\n<!-- calc: A2 = MARKDOWNCALC.NOPE(1) -->\n');
+  assert.match(unknown.diagnostics[0]!.message, /Unknown function MARKDOWNCALC\.NOPE\(\)/);
 });
 
 test('logical results are written as TRUE and FALSE', () => {

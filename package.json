@@ -1,5 +1,5 @@
 {
-  "name": "mdcalc-monorepo",
+  "name": "markdown-calc-monorepo",
   "private": true,
   "type": "module",
   "workspaces": [

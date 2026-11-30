@@ -21,5 +21,6 @@ supersedes it.
 | 0013 | [Text comparisons ignore case; criteria accept wildcards](0013-text-comparison.md) | Accepted |
 | 0014 | [Logical results are written as TRUE and FALSE](0014-logical-output.md) | Accepted |
 | 0015 | [Charts are written as Mermaid](0015-mermaid.md) | Accepted |
+| 0016 | [The project is named markdown-calc](0016-project-name.md) | Accepted |
 
 New records use the same sections: Context, Decision, Alternatives considered, Consequences.

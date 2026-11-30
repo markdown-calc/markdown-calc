@@ -1,5 +1,5 @@
 /* Formula grid: column letters and row numbers on tables with a calc block. */
-.mdcalc-grid .mdcalc-grid-label {
+.markdown-calc-grid .markdown-calc-grid-label {
   color: var(--text-faint);
   font-weight: normal;
   font-size: var(--font-smallest);
@@ -8,28 +8,28 @@
   padding: 0 0.5em;
   vertical-align: middle;
 }
-.mdcalc-grid .mdcalc-grid-summary {
+.markdown-calc-grid .markdown-calc-grid-summary {
   font-weight: bold;
 }
 
 /* The same grid in the editor's source mode. */
-.markdown-source-view .mdcalc-grid-label {
+.markdown-source-view .markdown-calc-grid-label {
   color: var(--text-faint);
   font-size: var(--font-smallest);
   font-family: var(--font-monospace);
   user-select: none;
   pointer-events: none;
 }
-.markdown-source-view .mdcalc-grid-row {
+.markdown-source-view .markdown-calc-grid-row {
   display: inline-block;
   min-width: 2em;
   text-align: right;
   margin-right: 0.5em;
 }
-.markdown-source-view .mdcalc-grid-column {
+.markdown-source-view .markdown-calc-grid-column {
   margin: 0 0.25em;
   vertical-align: super;
 }
-.markdown-source-view .mdcalc-grid-summary {
+.markdown-source-view .markdown-calc-grid-summary {
   font-weight: bold;
 }

@@ -1,7 +1,7 @@
 {
-  "name": "markdown-it-mdcalc",
+  "name": "markdown-it-markdown-calc",
   "version": "0.1.0",
-  "description": "markdown-it plugin for mdcalc: recalculates spreadsheet formulas and charts in Markdown tables before rendering",
+  "description": "markdown-it plugin for markdown-calc: recalculates spreadsheet formulas and charts in Markdown tables before rendering",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -17,7 +17,7 @@
   "keywords": [
     "markdown-it-plugin",
     "markdown-it",
-    "mdcalc",
+    "markdown-calc",
     "table",
     "spreadsheet",
     "formula"
@@ -28,7 +28,7 @@
     "test": "node --conditions=source --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "mdcalc": "^0.1.0"
+    "markdown-calc": "^0.1.0"
   },
   "peerDependencies": {
     "markdown-it": ">=13"

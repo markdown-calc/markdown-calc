@@ -97,12 +97,12 @@ function fenceMask(lines: string[]): boolean[] {
  * Reads document defaults from YAML front matter:
  *
  *     ---
- *     mdcalc:
+ *     markdown-calc:
  *       decimal: ","
  *       thousands: space
  *     ---
  *
- * The flow form `mdcalc: { decimal: ",", thousands: space }` works too.
+ * The flow form `markdown-calc: { decimal: ",", thousands: space }` works too.
  * Returns the defaults and the number of front matter lines.
  */
 export function readFrontMatter(lines: string[]): { defaults: Record<string, string>; end: number } {
@@ -113,7 +113,7 @@ export function readFrontMatter(lines: string[]): { defaults: Record<string, str
   if (end >= lines.length) return { defaults, end: 0 };
   const unquote = (v: string) => v.trim().replace(/^(["'])(.*)\1$/, '$2');
   for (let i = 1; i < end; i++) {
-    const m = /^mdcalc\s*:\s*(.*)$/.exec(lines[i]!);
+    const m = /^markdown-calc\s*:\s*(.*)$/.exec(lines[i]!);
     if (!m) continue;
     const inline = m[1]!.trim();
     if (inline.startsWith('{')) {

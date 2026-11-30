@@ -1,11 +1,11 @@
-# mdcalc specification
+# markdown-calc specification
 
 * Version: 0.2
 * Status: **Draft**. The format may still change; feedback is welcome in GitHub Discussions
   (*Spec feedback*). Changes are listed in the [changelog](CHANGELOG.md), and the reasons for the
   main decisions in the [decision records](decisions/README.md).
 
-mdcalc adds spreadsheet formulas and charts to [GitHub Flavored Markdown](https://github.github.com/gfm/)
+markdown-calc adds spreadsheet formulas and charts to [GitHub Flavored Markdown](https://github.github.com/gfm/)
 pipe tables without changing Markdown syntax:
 
 * Formulas live in an HTML comment (`<!-- calc ... -->`) directly below the table.
@@ -13,7 +13,7 @@ pipe tables without changing Markdown syntax:
 * A processor computes the results and **writes them into the table cells**.
   The file is always a valid GFM table with correct numbers, so it renders correctly on
   GitHub, GitLab, in Pandoc, Obsidian, VS Code and any other Markdown tool, with or without
-  mdcalc support.
+  markdown-calc support.
 * Charts are declared with `<!-- chart ... -->`. The processor writes a
   [Mermaid](https://mermaid.js.org/) block below the directive, which many Markdown
   renderers already display as a chart.
@@ -43,7 +43,7 @@ A processor may implement the format in levels. Each level includes the ones bef
 | **References** | 2.3, lookup functions of 3.2 | Named tables, `table!B2`, `XLOOKUP`, `VLOOKUP`, `INDEX`, `MATCH` |
 | **Charts** | 8 | Chart directives and Mermaid output |
 
-A processor states which levels it implements, for example "mdcalc 0.2 Core + Dates".
+A processor states which levels it implements, for example "markdown-calc 0.2 Core + Dates".
 
 ## 1. Tables and cell addresses
 
@@ -99,7 +99,7 @@ matter. A calc block attribute overrides the document default for its table.
 
 ```yaml
 ---
-mdcalc:
+markdown-calc:
   locale: fi-FI
   decimal: ","
   thousands: space
@@ -107,12 +107,12 @@ mdcalc:
 ---
 ```
 
-The flow form `mdcalc: { decimal: ",", thousands: space }` is equivalent.
+The flow form `markdown-calc: { decimal: ",", thousands: space }` is equivalent.
 
 ```````````````````````````````` example
 ---
 title: Report
-mdcalc:
+markdown-calc:
   decimal: ","
 ---
 
@@ -131,7 +131,7 @@ B = A / 4
 .
 ---
 title: Report
-mdcalc:
+markdown-calc:
   decimal: ","
 ---
 
@@ -1062,7 +1062,7 @@ US formats, names and a fixed `TODAY()` from front matter:
 
 ```````````````````````````````` example
 ---
-mdcalc: { locale: en-US, today: 2026-11-30 }
+markdown-calc: { locale: en-US, today: 2026-11-30 }
 ---
 
 | Order | Placed | Ships | Due | Age (days) | Call at |
@@ -1076,7 +1076,7 @@ E = TODAY() - B
 -->
 .
 ---
-mdcalc: { locale: en-US, today: 2026-11-30 }
+markdown-calc: { locale: en-US, today: 2026-11-30 }
 ---
 
 | Order | Placed | Ships | Due | Age (days) | Call at |
@@ -1267,10 +1267,10 @@ more spaces. Tables inside block quotes and list items are not supported in this
 
 Function names, arguments and their defaults follow OpenFormula (OpenDocument 1.3 part 4), the
 formula language of LibreOffice Calc, and Excel. All functions except `XLOOKUP` (which
-LibreOffice stores as `COM.MICROSOFT.XLOOKUP`; mdcalc accepts that spelling too) and the deprecated
-aliases `AVG` and `MEAN` are defined in OpenFormula. Functions that exist only in mdcalc will use the
-namespace `MDCALC.NAME`. Operator precedence and date serial numbers are the same as there. The reference
-implementation runs a compatibility test that evaluates about 120 formulas in both mdcalc and
+LibreOffice stores as `COM.MICROSOFT.XLOOKUP`; markdown-calc accepts that spelling too) and the deprecated
+aliases `AVG` and `MEAN` are defined in OpenFormula. Functions that exist only in markdown-calc will use the
+namespace `MARKDOWNCALC.NAME`. Operator precedence and date serial numbers are the same as there. The reference
+implementation runs a compatibility test that evaluates about 120 formulas in both markdown-calc and
 LibreOffice (`npm run test:compat`, `packages/core/test/compat/cases.txt`); they agree.
 
 Deliberate differences:
@@ -1285,7 +1285,7 @@ Deliberate differences:
   `table.B2` (its "Excel A1" setting uses `!`).
 * `B:B` means the data rows of a column (summary rows excluded), not the whole column.
 * Column formulas, `[Header]` names, `B@` and `@2` references, `::` formats and the errors
-  `#CYCLE!` and `#ERROR!` are mdcalc's own; OpenFormula has no equivalents.
+  `#CYCLE!` and `#ERROR!` are markdown-calc's own; OpenFormula has no equivalents.
 
 * Mermaid `xychart-beta` does not draw a legend, so series are told apart by type
   (bar/line) and order.
@@ -1333,7 +1333,7 @@ postfix       = primary , { "%" } ;
 primary       = number | string | logical | call | reference | "(" , expression , ")" ;
 
 call          = function-name , "(" , [ expression , { ( "," | ";" ) , expression } ] , ")" ;
-function-name = identifier , { "." , identifier } ;            (* MDCALC.NAME, COM.MICROSOFT.NAME *)
+function-name = identifier , { "." , identifier } ;            (* MARKDOWNCALC.NAME, COM.MICROSOFT.NAME *)
 logical       = ( "TRUE" | "FALSE" ) , [ "(" , ")" ] ;
 number        = digits , [ "." , digits ] , [ ( "e" | "E" ) , [ "+" | "-" ] , digits ] ;
 string        = '"' , { character - '"' | '""' } , '"' ;
@@ -1373,8 +1373,8 @@ specification process.
 |---|---|---|
 | Directives | `calc`, `chart`; reserved for future use: `table`, `import`, `format` | 2, 8 |
 | Calc block attributes | `decimal`, `thousands`, `locale`, `today`, `name` | 2 |
-| Front matter keys (`mdcalc:`) | `decimal`, `thousands`, `locale`, `today` | 2.0 |
+| Front matter keys (`markdown-calc:`) | `decimal`, `thousands`, `locale`, `today` | 2.0 |
 | Chart attributes | `type`, `x`, `y`, `bar`, `line`, `title`, `xlabel`, `ylabel`, `ymin`, `ymax`, `horizontal`, `rows`, `showdata`, `table` | 8 |
-| Error codes | `#DIV/0!`, `#VALUE!`, `#REF!`, `#NAME?`, `#NUM!`, `#N/A` (as in spreadsheets); `#CYCLE!`, `#ERROR!` (mdcalc) | 3.3 |
-| Function namespaces | none (OpenFormula and Excel names), `COM.MICROSOFT.` (accepted alias), `MDCALC.` (mdcalc's own functions) | 3.2, 10.1 |
+| Error codes | `#DIV/0!`, `#VALUE!`, `#REF!`, `#NAME?`, `#NUM!`, `#N/A` (as in spreadsheets); `#CYCLE!`, `#ERROR!` (markdown-calc) | 3.3 |
+| Function namespaces | none (OpenFormula and Excel names), `COM.MICROSOFT.` (accepted alias), `MARKDOWNCALC.` (markdown-calc's own functions) | 3.2, 10.1 |
 | Date and time pattern tokens | `d dd ddd dddd m mm mmm mmmm yy yyyy h hh [h] ss AM/PM am/pm` | 6.5 |

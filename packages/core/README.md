@@ -1,4 +1,4 @@
-# mdcalc
+# markdown-calc
 
 Spreadsheet formulas and Mermaid charts for plain Markdown tables: core library and CLI.
 

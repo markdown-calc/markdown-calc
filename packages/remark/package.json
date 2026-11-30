@@ -1,7 +1,7 @@
 {
-  "name": "remark-mdcalc",
+  "name": "remark-markdown-calc",
   "version": "0.1.0",
-  "description": "remark (unified) plugin for mdcalc: recalculates or checks spreadsheet formulas and charts in Markdown tables",
+  "description": "remark (unified) plugin for markdown-calc: recalculates or checks spreadsheet formulas and charts in Markdown tables",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -18,7 +18,7 @@
     "remark-plugin",
     "unified",
     "remark",
-    "mdcalc",
+    "markdown-calc",
     "table",
     "spreadsheet",
     "formula"
@@ -29,7 +29,7 @@
     "test": "node --conditions=source --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "mdcalc": "^0.1.0"
+    "markdown-calc": "^0.1.0"
   },
   "peerDependencies": {
     "unified": ">=10"

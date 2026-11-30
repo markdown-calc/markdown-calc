@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
-import { processMarkdown, type DecimalSep, type Result } from 'mdcalc';
+import { processMarkdown, type DecimalSep, type Result } from 'markdown-calc';
 import { formulaAt, gridFor, minimalEdit, referencedTables } from './logic.ts';
 
-const SOURCE = 'mdcalc';
+const SOURCE = 'markdown-calc';
 
 function config() {
-  const c = vscode.workspace.getConfiguration('mdcalc');
+  const c = vscode.workspace.getConfiguration('markdown-calc');
   return {
     recalculateOnSave: c.get<boolean>('recalculateOnSave', true),
     decimal: c.get<DecimalSep>('decimal', '.'),
@@ -154,7 +154,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const recalculate = async (editor: vscode.TextEditor | undefined): Promise<void> => {
     if (!editor || !isMarkdown(editor.document)) {
-      void vscode.window.showInformationMessage('mdcalc: open a Markdown file to recalculate.');
+      void vscode.window.showInformationMessage('markdown-calc: open a Markdown file to recalculate.');
       return;
     }
     const doc = editor.document;
@@ -164,17 +164,17 @@ export function activate(context: vscode.ExtensionContext): void {
     const errors = result.diagnostics.filter((d) => d.severity === 'error').length;
     if (errors) {
       void vscode.window.showWarningMessage(
-        `mdcalc: ${errors} formula error${errors > 1 ? 's' : ''}. See the Problems panel.`,
+        `markdown-calc: ${errors} formula error${errors > 1 ? 's' : ''}. See the Problems panel.`,
       );
     } else if (!edit) {
-      vscode.window.setStatusBarMessage('mdcalc: tables are up to date', 3000);
+      vscode.window.setStatusBarMessage('markdown-calc: tables are up to date', 3000);
     }
   };
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('mdcalc.recalculate', () => recalculate(vscode.window.activeTextEditor)),
-    vscode.commands.registerCommand('mdcalc.toggleGrid', async () => {
-      const c = vscode.workspace.getConfiguration('mdcalc');
+    vscode.commands.registerCommand('markdown-calc.recalculate', () => recalculate(vscode.window.activeTextEditor)),
+    vscode.commands.registerCommand('markdown-calc.toggleGrid', async () => {
+      const c = vscode.workspace.getConfiguration('markdown-calc');
       await c.update('grid', !c.get<boolean>('grid', true), vscode.ConfigurationTarget.Global);
     }),
     vscode.window.onDidChangeVisibleTextEditors((editors) => editors.forEach(updateGrid)),
@@ -193,7 +193,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }),
     vscode.workspace.onDidCloseTextDocument((doc) => diagnostics.delete(doc.uri)),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (!e.affectsConfiguration('mdcalc')) return;
+      if (!e.affectsConfiguration('markdown-calc')) return;
       vscode.workspace.textDocuments.forEach(updateDiagnostics);
       updateVisibleGrids();
       lensChanged.fire();
@@ -207,7 +207,7 @@ export function activate(context: vscode.ExtensionContext): void {
           const cell = formulaAt(result.formulaCells, pos.line, doc.lineAt(pos.line).text, pos.character);
           if (!cell) return undefined;
           const md = new vscode.MarkdownString();
-          md.appendMarkdown(`**mdcalc** · cell \`${cell.ref}\`\n\n`);
+          md.appendMarkdown(`**markdown-calc** · cell \`${cell.ref}\`\n\n`);
           md.appendCodeblock(cell.formula, 'text');
           md.appendMarkdown(`\nDefined on line ${cell.formulaLine + 1}.`);
           const refs = referencedTables(cell.formula).map((name) => {
@@ -230,7 +230,7 @@ export function activate(context: vscode.ExtensionContext): void {
           return result.regions.map((r) => {
             const range = doc.lineAt(r.line).range;
             const title = result.changed ? '$(sync) Recalculate (out of date)' : '$(check) Up to date';
-            return new vscode.CodeLens(range, { title, command: 'mdcalc.recalculate' });
+            return new vscode.CodeLens(range, { title, command: 'markdown-calc.recalculate' });
           });
         },
       },

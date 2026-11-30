@@ -1,4 +1,4 @@
-// Bundles the plugin (and the mdcalc core) into main.js, the file Obsidian loads.
+// Bundles the plugin (and the markdown-calc core) into main.js, the file Obsidian loads.
 import { copyFileSync, mkdirSync } from 'node:fs';
 import * as esbuild from 'esbuild';
 

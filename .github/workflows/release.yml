@@ -77,16 +77,16 @@ jobs:
         run: test "vscode-v$(node -p "require('./packages/vscode/package.json').version")" = "${GITHUB_REF_NAME}"
       - run: npm run package -w packages/vscode
       - name: Publish to the Visual Studio Marketplace
-        run: npx --no-install vsce publish --packagePath mdcalc-vscode.vsix
+        run: npx --no-install vsce publish --packagePath markdown-calc-vscode.vsix
         working-directory: packages/vscode
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
       - name: Publish to Open VSX
-        run: npx --no-install ovsx publish mdcalc-vscode.vsix --pat "$OVSX_PAT"
+        run: npx --no-install ovsx publish markdown-calc-vscode.vsix --pat "$OVSX_PAT"
         working-directory: packages/vscode
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
       - name: GitHub release
-        run: gh release create "$GITHUB_REF_NAME" packages/vscode/mdcalc-vscode.vsix --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" packages/vscode/markdown-calc-vscode.vsix --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,12 +1,12 @@
 {
-  // Markdown lint for documentation. Tables are formatted by mdcalc itself, and calc/chart
+  // Markdown lint for documentation. Tables are formatted by markdown-calc itself, and calc/chart
   // directives are HTML comments, so the rules below are relaxed accordingly.
   "config": {
     "default": true,
     "MD013": false, // line length: tables and long links
     "MD033": false, // inline HTML: <!-- calc --> and <!-- chart --> directives
     "MD024": { "siblings_only": true }, // repeated headings in different sections
-    "MD060": false, // table column style: mdcalc decides the padding
+    "MD060": false, // table column style: markdown-calc decides the padding
     "MD025": { "front_matter_title": "" } // front matter `title` is metadata, not a heading
   },
   "globs": ["*.md", "examples/**/*.md", "decisions/*.md", "packages/*/README.md", "packages/*/CHANGELOG.md"],
