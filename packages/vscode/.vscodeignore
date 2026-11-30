@@ -8,3 +8,5 @@ tsconfig.json
 .gitignore
 dist-test/**
 .vscode-test/**
+scripts/**
+images/**

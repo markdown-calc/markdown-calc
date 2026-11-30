@@ -155,8 +155,9 @@
     "watch": "node build.mjs --watch",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node build.mjs && node --conditions=source --test \"test/*.test.ts\"",
-    "package": "npm run build && vsce package --no-dependencies --out markdown-calc-vscode.vsix",
-    "test:vscode": "node build.mjs --tests && node test/integration/run.mjs"
+    "package": "npm run build && vsce package --no-dependencies --baseImagesUrl https://raw.githubusercontent.com/markdown-calc/markdown-calc/main/packages/vscode/ --out markdown-calc-vscode.vsix",
+    "test:vscode": "node build.mjs --tests && node test/integration/run.mjs",
+    "demo": "node scripts/demo/record.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

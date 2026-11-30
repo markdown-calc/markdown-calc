@@ -21,6 +21,22 @@ D4 = SUM(D:D)
 <!-- chart x=Product y=Total title="Sales" -->
 ```
 
+## In action
+
+**Function suggestions and parameter hints**: type `S` for a grey `SUM()`, a second letter
+for the list, and the arguments are explained as you type. Saving fills in the table.
+
+![Typing D5 = SU in a calc block shows a grey SUM() suggestion, then a list of functions with descriptions; accepting inserts SUM() with parameter hints, and saving writes the totals into the table](images/autocomplete.gif)
+
+**Browse Functions**: search by name or description and insert the function at the cursor.
+
+![The Browse Functions list, searched for "round", inserts ROUND() into a formula and shows its parameters](images/browse-functions.gif)
+
+**Formula grid and hovers**: row numbers and column letters show the address of every cell,
+and hovering over a computed cell shows the formula behind it.
+
+![Row numbers and column letters around a table; hovering over cells D3 and D5 shows their formulas; the grid is toggled off and on](images/formula-grid.gif)
+
 ## Features
 
 - **Function suggestions while you write a formula** in a calc block or an `=` cell:
