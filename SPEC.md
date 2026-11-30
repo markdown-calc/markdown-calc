@@ -4,6 +4,8 @@
 * Status: **Draft**. The format may still change; feedback is welcome in GitHub Discussions
   (*Spec feedback*). Changes are listed in the [changelog](CHANGELOG.md), and the reasons for the
   main decisions in the [decision records](decisions/README.md).
+* License: [MIT](LICENSE), like the reference implementation. Anyone may implement the format and
+  copy or adapt this text and its examples.
 
 markdown-calc adds spreadsheet formulas and charts to [GitHub Flavored Markdown](https://github.github.com/gfm/)
 pipe tables without changing Markdown syntax:

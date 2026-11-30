@@ -299,4 +299,6 @@ node packages/core/src/cli.ts examples/report.md
 
 ## License
 
-MIT
+MIT for everything: the specification, the code, the documentation and the examples
+([LICENSE](LICENSE)). Implement the format, copy the specification text or the examples into
+your own project, or merge them into a larger one; just keep the copyright notice.
