@@ -114,7 +114,8 @@ class Cdp {
   constructor(url) {
     this.id = 0;
     this.pending = new Map();
-    this.listeners = new Map();
+    /** Handler of Page.screencastFrame, the only event this script needs. */
+    this.onScreencastFrame = undefined;
     this.ws = new WebSocket(url);
     this.open = new Promise((r) => this.ws.addEventListener('open', r, { once: true }));
     this.ws.addEventListener('message', (e) => {
@@ -122,7 +123,9 @@ class Cdp {
       if (msg.id && this.pending.has(msg.id)) {
         this.pending.get(msg.id)(msg);
         this.pending.delete(msg.id);
-      } else if (msg.method) this.listeners.get(msg.method)?.(msg.params);
+      } else if (msg.method === 'Page.screencastFrame' && typeof this.onScreencastFrame === 'function') {
+        this.onScreencastFrame(msg.params);
+      }
     });
   }
 
@@ -132,10 +135,6 @@ class Cdp {
     return new Promise((resolve, reject) =>
       this.pending.set(id, (m) => (m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result))),
     );
-  }
-
-  on(method, fn) {
-    this.listeners.set(method, fn);
   }
 }
 
@@ -278,12 +277,12 @@ try {
     const dir = join(frames, scene.name);
     mkdirSync(dir);
     const shots = [];
-    cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    cdp.onScreencastFrame = ({ data, metadata, sessionId }) => {
       const file = join(dir, `f${String(shots.length).padStart(5, '0')}.png`);
       writeFileSync(file, Buffer.from(data, 'base64'));
       shots.push({ file, t: metadata.timestamp });
       void cdp.send('Page.screencastFrameAck', { sessionId });
-    });
+    };
     await cdp.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
     await sleep(300);
     for (const [action, arg, mods] of scene.steps) {
