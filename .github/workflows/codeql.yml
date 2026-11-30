@@ -1,11 +1,12 @@
 name: CodeQL
 
+# PRIVATE PHASE: code scanning in a private repository needs GitHub Advanced Security (paid),
+# so this workflow runs only on demand. When the repository goes public, restore:
+#   push: { branches: [main] }
+#   pull_request:
+#   schedule: [{ cron: "41 3 * * 3" }]
 on:
-  push:
-    branches: [main]
-  pull_request:
-  schedule:
-    - cron: "41 3 * * 3"
+  workflow_dispatch:
 
 permissions:
   contents: read
