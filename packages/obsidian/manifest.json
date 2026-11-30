@@ -1,0 +1,9 @@
+{
+  "id": "mdcalc",
+  "name": "mdcalc: Markdown Table Formulas",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.3",
+  "description": "Spreadsheet formulas and charts for plain Markdown tables. Results are written into the note, so it reads correctly everywhere.",
+  "author": "mdcalc",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,28 @@
+{
+  "name": "mdcalc-obsidian",
+  "private": true,
+  "type": "module",
+  "description": "Obsidian plugin for mdcalc: spreadsheet formulas and charts in Markdown tables",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/specs/tsconfig.json --noEmit",
+    "test": "node --conditions=source --test \"test/*.test.ts\"",
+    "test:obsidian": "node build.mjs && wdio run ./wdio.conf.mts"
+  },
+  "devDependencies": {
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
+    "@types/mocha": "^10.0.10",
+    "@wdio/cli": "^10.2.0",
+    "@wdio/local-runner": "^10.2.0",
+    "@wdio/mocha-framework": "^10.2.0",
+    "esbuild": "^0.28.2",
+    "mdcalc": "*",
+    "mocha": "^12.0.3",
+    "obsidian": "1.14.4",
+    "typescript": "^7.0.2",
+    "wdio-obsidian-reporter": "^3.5.0",
+    "wdio-obsidian-service": "^3.5.0",
+    "webdriverio": "^10.2.0"
+  }
+}
