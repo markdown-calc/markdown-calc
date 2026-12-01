@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@codemirror/state": "6.7.6",
-    "@codemirror/view": "6.43.13",
+    "@codemirror/view": "6.44.2",
     "@types/mocha": "^10.0.10",
     "@wdio/cli": "^10.2.0",
     "@wdio/local-runner": "^10.2.0",
