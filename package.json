@@ -27,7 +27,7 @@
     "site": "npm run build -w packages/playground && node scripts/build-site.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "markdownlint-cli2": "^0.24.2",
     "typescript": "^7.0.2"
   }
